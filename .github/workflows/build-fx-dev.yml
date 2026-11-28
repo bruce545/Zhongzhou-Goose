@@ -1,0 +1,55 @@
+name: Build FX dev APK
+
+on:
+  push:
+    branches:
+      - 'ci/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build fx dev
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Fetch source code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android environment
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare pinned NDK before configuring the app
+        run: python3 tools/prepare-ci-ndk.py
+
+      - name: Prepare personal build sources
+        run: ./prepare_personal_build.sh
+
+      - name: Build dev APK
+        run: ./gradlew :app:assembleFxDebug
+
+      - name: Show APK
+        run: |
+          ls -lh app/build/outputs/apk/fx/debug/
+
+      - name: Upload dev APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: fcitx5-android-fx-dev
+          path: app/build/outputs/apk/fx/debug/*.apk
+          if-no-files-found: error
