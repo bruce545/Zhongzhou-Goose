@@ -509,6 +509,28 @@ object IconThemeManager {
         return resolveIconDrawableInfo(slot)?.drawable
     }
 
+    private val SVG_VIEW_BOX_REGEX =
+        Regex("viewBox\\s*=\\s*[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
+
+    /**
+     * 内联 SVG 的宽高比（viewBox 的 宽 / 高）。不是内联 SVG、或取不到 viewBox 时返回 1f。
+     *
+     * 键面图标盒用它决定要不要按可用键宽放宽：宽高比 > 1 的图标（例如一个槽位里并排
+     * 两个字母的合成图）如果仍塞进正方形盒子，只能按宽度缩放，字母会等比缩小。
+     * 这里只做正则匹配，不解析 SVG，避免每次布局都付一次 AndroidSVG 解析的代价。
+     */
+    fun iconAspectRatio(slot: String): Float {
+        val value = activeTheme.icons[slot] ?: return 1f
+        if (!value.contains("<svg", ignoreCase = true)) return 1f
+        val raw = SVG_VIEW_BOX_REGEX.find(value)?.groupValues?.get(1) ?: return 1f
+        val parts = raw.trim().split(Regex("[\\s,]+"))
+        if (parts.size != 4) return 1f
+        val width = parts[2].toFloatOrNull() ?: return 1f
+        val height = parts[3].toFloatOrNull() ?: return 1f
+        if (width <= 0f || height <= 0f) return 1f
+        return width / height
+    }
+
     /**
      * @param sizePx 期望的光栅边长（px）。null 表示沿用旧的 24dp 标准尺寸；按键面会按自己的
      *   实际大小传入，避免把 24dp 的位图放大到整键尺寸后糊掉。尺寸参与缓存键，同一槽位在
@@ -516,11 +538,14 @@ object IconThemeManager {
      * @param inkColor 键面文字色。只对**多色**内联 SVG 生效：把近黑笔画换成这个颜色，让自带
      *   配色的图标在深色主题下也读得清，同时保留色点等原有配色。单色图标忽略此参数（它们
      *   走 tint）。颜色参与缓存键。
+     * @param heightPx 期望的光栅高度（px），缺省等于 [sizePx]。键面图标盒按图标自身宽高比
+     *   放宽时传入，宽图才不会被等比缩进正方形。
      */
     fun resolveIconDrawableInfo(
         slot: String,
         sizePx: Int? = null,
-        inkColor: Int? = null
+        inkColor: Int? = null,
+        heightPx: Int? = sizePx
     ): IconDrawableInfo? {
         // 先取代次再读主题：主题 setter 是先换字段、后推进代次。这个顺序下，
         // 「旧代次 + 新内容」最多让本次结果不进缓存，绝不会把旧内容写进新代次的缓存。
@@ -532,10 +557,15 @@ object IconThemeManager {
         // 多色图标（自带配色）不套主题染色，但深色主题下它的近黑笔画会看不见：把近黑笔画
         // 换成键面文字色，色点等彩色部分原样保留。单色图标照旧走 tint，不需要这一步。
         val ink = if (isSvg && inkColor != null && !isSvgMonochrome(value)) inkColor else null
-        // 只有内联 SVG 会按 sizePx 重新光栅化；文件图标和 XML 图标与尺寸无关，缓存键里
-        // 带上尺寸只会让同一张图按不同尺寸重复存几份。
-        val key = if (isSvg && sizePx != null) "$slot:${theme.name}:$sizePx${inkSuffix(ink)}"
-        else "$slot:${theme.name}${inkSuffix(ink)}"
+        // 只有内联 SVG 会按图标盒尺寸重新光栅化；文件图标和 XML 图标与尺寸无关，缓存键里
+        // 带上尺寸只会让同一张图按不同尺寸重复存几份。宽高不等时两个数都进缓存键，同一
+        // 槽位在方盒 / 宽盒下各自缓存，互不顶替。
+        val key = when {
+            isSvg && sizePx != null && heightPx != null && heightPx != sizePx ->
+                "$slot:${theme.name}:${sizePx}x$heightPx${inkSuffix(ink)}"
+            isSvg && sizePx != null -> "$slot:${theme.name}:$sizePx${inkSuffix(ink)}"
+            else -> "$slot:${theme.name}${inkSuffix(ink)}"
+        }
         drawableCache.get(key)?.let { cached ->
             return IconDrawableInfo(
                 drawable = cloneDrawable(cached.drawable),
@@ -546,7 +576,7 @@ object IconThemeManager {
             // 文件图标已在 ButtonIconFile.loadDrawable 出口统一归一到标准图标尺寸。
             ButtonIconFile.loadDrawable(value)
         } else if (isSvg) {
-            loadSvgDrawable(value, sizePx, "$slot:" + theme.name + inkSuffix(ink), ink, generation)
+            loadSvgDrawable(value, sizePx, heightPx, "$slot:" + theme.name + inkSuffix(ink), ink, generation)
         } else {
             loadInlineDrawableXml(value)
         }) ?: return null
@@ -648,13 +678,16 @@ object IconThemeManager {
 
     private fun loadSvgDrawable(
         svgContent: String,
-        sizePx: Int? = null,
+        widthPx: Int? = null,
+        heightPx: Int? = widthPx,
         cacheKey: String? = null,
         inkColor: Int? = null,
         generation: Int = svgPrewarmGeneration.get()
     ): Drawable? {
         val density = appContext.resources.displayMetrics.density
-        val size = sizePx?.coerceAtLeast(1) ?: (24 * density).toInt().coerceAtLeast(1)
+        val fallback = (24 * density).toInt().coerceAtLeast(1)
+        val width = widthPx?.coerceAtLeast(1) ?: fallback
+        val height = heightPx?.coerceAtLeast(1) ?: width
         val content = if (inkColor == null) svgContent else recolorNearBlack(svgContent, inkColor)
         // 解析结果按槽位缓存：同一图标换尺寸时只重新光栅化。缓存未命中时现场解析并回填；
         // 命中和回填都要比对内容身份，渲染失败只删自己那份，避免把坏结果或别人的新结果
@@ -663,9 +696,9 @@ object IconThemeManager {
             if (cacheKey != null) publishSvg(cacheKey, content, parsed, generation)
         }) ?: return null
         return try {
-            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
-            svg.renderToCanvas(canvas, android.graphics.RectF(0f, 0f, size.toFloat(), size.toFloat()))
+            svg.renderToCanvas(canvas, android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat()))
             BitmapDrawable(appContext.resources, bitmap)
         } catch (_: Exception) {
             if (cacheKey != null) removeCachedSvg(cacheKey, content)

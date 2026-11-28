@@ -909,8 +909,9 @@ class AltTextKeyView(
     /** null = 还没解析过图标；false = SVG 自带配色，不跟随主题文字色。 */
     private var iconThemeTintWithTheme: Boolean? = null
 
-    /** 图标层边长（px，8px 分桶）；0 表示还没测到键面尺寸。 */
-    private var iconSizePx = 0
+    /** 图标层尺寸（px，8px 分桶）。宽高相等就是原来的正方形盒子；0 表示还没测到键面尺寸。 */
+    private var iconWidthPx = 0
+    private var iconHeightPx = 0
 
     /** 多色图标当前用的笔画色（键面文字色）；主题换了要按新颜色重新光栅化。 */
     private var iconInkColor: Int? = null
@@ -1444,7 +1445,10 @@ class AltTextKeyView(
      */
     fun reapplyIconThemeOverride() {
         if (iconSlot == null) return
-        if (iconSizePx > 0) applyIconDrawable(iconSizePx)
+        // 换掉宽高比不同的图标主题时，盒子宽度也要跟着变；尺寸没变就只按当前尺寸重画。
+        if (!updateIconLayerSize() && iconWidthPx > 0 && iconHeightPx > 0) {
+            applyIconDrawable(iconWidthPx, iconHeightPx)
+        }
         lastLayoutMode = null
         lastGestureLayoutMode = null
         applyLayout()
@@ -1458,6 +1462,10 @@ class AltTextKeyView(
      * 这类宽键的框比字母键大一半，同一张图在宽键上就大一圈。键太矮时按比例收一次，
      * 免得图标顶出键面。
      *
+     * 宽高比大于 1 的图标（例如一个槽位里并排两个字母的合成图）另外把宽度按图标比例
+     * 放宽到键面可用宽度为止：这类图标塞进正方形盒子只能按宽度缩放，字母会被等比缩小。
+     * 方形图标用同样的公式算出来仍是 size × size，渲染结果与以前完全一致。
+     *
      * 尺寸按 8px 分桶：键面尺寸抖几个像素不值得重新栅格化一次 SVG（每次都是一次
      * androidSVG 解析 + 一张位图），而 8px 的差别在键面上看不出来。
      */
@@ -1465,26 +1473,36 @@ class AltTextKeyView(
         width: Int = appearanceView.measuredWidth,
         height: Int = appearanceView.measuredHeight
     ): Boolean {
-        if (iconSlot == null) return false
         if (width <= 0 || height <= 0) return false
+        val slot = iconSlot ?: return false
         val fixed = (KEY_ICON_SIZE_DP * resources.displayMetrics.density).roundToInt()
         val raw = min(fixed, (height * KEY_ICON_MAX_RATIO).roundToInt())
-        val size = max(8, raw / 8 * 8)
-        if (size == iconSizePx) return false
-        iconSizePx = size
+        val iconHeight = max(8, raw / 8 * 8)
+        // 宽高比 > 1 的图标（例如一个槽位里并排两个字母的合成图）塞进正方形盒子时只能按
+        // 宽度缩放，字母会被等比缩小。盒子高度不变，宽度补到图标自身比例（不超过键面可用
+        // 宽度）；方形图标算出来仍是 size × size，行为与以前一致。
+        val usableWidth = width - 2 * hMargin
+        val aspect = IconThemeManager.iconAspectRatio(slot)
+        val iconWidth = if (aspect > 1f && usableWidth > iconHeight) {
+            val wanted = (iconHeight * aspect).roundToInt().coerceAtMost(usableWidth)
+            max(8, wanted / 8 * 8)
+        } else iconHeight
+        if (iconWidth == iconWidthPx && iconHeight == iconHeightPx) return false
+        iconWidthPx = iconWidth
+        iconHeightPx = iconHeight
         img.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            this.width = size
-            this.height = size
+            this.width = iconWidth
+            this.height = iconHeight
         }
-        applyIconDrawable(size)
+        applyIconDrawable(iconWidth, iconHeight)
         return true
     }
 
-    private fun applyIconDrawable(sizePx: Int) {
+    private fun applyIconDrawable(widthPx: Int, heightPx: Int) {
         val slot = iconSlot ?: return
         val ink = iconTextColor()
         iconInkColor = ink
-        val info = IconThemeManager.resolveIconDrawableInfo(slot, sizePx, ink)
+        val info = IconThemeManager.resolveIconDrawableInfo(slot, widthPx, ink, heightPx)
         if (info == null) {
             iconThemeTintWithTheme = null
             img.setImageDrawable(null)
@@ -1579,10 +1597,10 @@ class AltTextKeyView(
         applyIconTint()
         // 多色图标的近黑笔画是按旧文字色烧进位图的，主题一换就得按新颜色重新光栅化；
         // 单色图标靠 tint，不受影响。
-        if (iconThemeTintWithTheme == false && iconSlot != null && iconSizePx > 0 &&
+        if (iconThemeTintWithTheme == false && iconSlot != null && iconWidthPx > 0 &&
             iconInkColor != iconTextColor()
         ) {
-            applyIconDrawable(iconSizePx)
+            applyIconDrawable(iconWidthPx, iconHeightPx)
         }
         lastLayoutMode = null
         lastGestureLayoutMode = null
