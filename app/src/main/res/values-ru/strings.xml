@@ -857,4 +857,14 @@
     <string name="webdav_sync_missing_remote_dir">Укажите папку на сервере</string>
     <string name="webdav_sync_local_info">Локальная папка: %1$s\nФайлов: %2$d · Последняя синхронизация: %3$s</string>
     <string name="webdav_sync_never">никогда</string>
+    <string name="webdav_sync_schedule_title">Синхронизация по расписанию</string>
+    <string name="webdav_sync_schedule_interval">С заданным интервалом</string>
+    <string name="webdav_sync_schedule_daily">Ежедневно в заданное время</string>
+    <string name="webdav_sync_schedule_hint">Выполняется при подключении к сети, возможно немного позже заданного времени. Сначала заполните данные сервера выше.</string>
+    <string name="webdav_sync_schedule_off">Синхронизация по расписанию выключена</string>
+    <string name="webdav_sync_schedule_every">Каждые %1$s</string>
+    <string name="webdav_sync_schedule_daily_at">Ежедневно в %1$s</string>
+    <string name="webdav_sync_schedule_time_title">Время ежедневной синхронизации</string>
+    <string name="webdav_sync_interval_minutes">%1$d мин</string>
+    <string name="webdav_sync_interval_hours">%1$d ч</string>
 </resources>

@@ -1349,4 +1349,14 @@
     <string name="webdav_sync_missing_remote_dir">Remote folder is required</string>
     <string name="webdav_sync_local_info">Local folder: %1$s\nFiles: %2$d · Last sync: %3$s</string>
     <string name="webdav_sync_never">never</string>
+    <string name="webdav_sync_schedule_title">Scheduled sync</string>
+    <string name="webdav_sync_schedule_interval">Every interval</string>
+    <string name="webdav_sync_schedule_daily">Daily at a fixed time</string>
+    <string name="webdav_sync_schedule_hint">Runs while the device is online, possibly a bit later than the chosen time. Fill in the server settings above first.</string>
+    <string name="webdav_sync_schedule_off">Scheduled sync is off</string>
+    <string name="webdav_sync_schedule_every">Every %1$s</string>
+    <string name="webdav_sync_schedule_daily_at">Daily at %1$s</string>
+    <string name="webdav_sync_schedule_time_title">Pick the daily sync time</string>
+    <string name="webdav_sync_interval_minutes">%1$d min</string>
+    <string name="webdav_sync_interval_hours">%1$d h</string>
 </resources>

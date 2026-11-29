@@ -1312,4 +1312,14 @@
     <string name="webdav_sync_missing_remote_dir">請填寫遠端目錄</string>
     <string name="webdav_sync_local_info">本機目錄：%1$s\n檔案數：%2$d · 上次同步：%3$s</string>
     <string name="webdav_sync_never">從未同步</string>
+    <string name="webdav_sync_schedule_title">定時同步</string>
+    <string name="webdav_sync_schedule_interval">每隔一段時間</string>
+    <string name="webdav_sync_schedule_daily">每天定時</string>
+    <string name="webdav_sync_schedule_hint">由系統在連網時執行，可能比設定時間稍晚；請先填好上面的伺服器資訊。</string>
+    <string name="webdav_sync_schedule_off">定時同步已關閉</string>
+    <string name="webdav_sync_schedule_every">每 %1$s</string>
+    <string name="webdav_sync_schedule_daily_at">每天 %1$s</string>
+    <string name="webdav_sync_schedule_time_title">選擇每天同步時間</string>
+    <string name="webdav_sync_interval_minutes">%1$d 分鐘</string>
+    <string name="webdav_sync_interval_hours">%1$d 小時</string>
 </resources>

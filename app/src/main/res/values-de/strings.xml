@@ -853,4 +853,14 @@
     <string name="webdav_sync_missing_remote_dir">Entfernter Ordner ist erforderlich</string>
     <string name="webdav_sync_local_info">Lokaler Ordner: %1$s\nDateien: %2$d · Letzte Synchronisierung: %3$s</string>
     <string name="webdav_sync_never">nie</string>
+    <string name="webdav_sync_schedule_title">Zeitgesteuerte Synchronisierung</string>
+    <string name="webdav_sync_schedule_interval">In festem Intervall</string>
+    <string name="webdav_sync_schedule_daily">Täglich zu fester Zeit</string>
+    <string name="webdav_sync_schedule_hint">Läuft bei bestehender Verbindung, evtl. etwas später als geplant. Zuerst die Serverdaten oben ausfüllen.</string>
+    <string name="webdav_sync_schedule_off">Zeitgesteuerte Synchronisierung ist aus</string>
+    <string name="webdav_sync_schedule_every">Alle %1$s</string>
+    <string name="webdav_sync_schedule_daily_at">Täglich um %1$s</string>
+    <string name="webdav_sync_schedule_time_title">Uhrzeit für die tägliche Synchronisierung</string>
+    <string name="webdav_sync_interval_minutes">%1$d Min.</string>
+    <string name="webdav_sync_interval_hours">%1$d Std.</string>
 </resources>

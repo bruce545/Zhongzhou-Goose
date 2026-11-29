@@ -32,6 +32,29 @@ class WebDavSyncPreferences(context: Context) {
             .apply()
     }
 
+    fun loadSchedule(): WebDavSchedule = WebDavSchedule(
+        enabled = prefs.getBoolean(KEY_SCHEDULE_ENABLED, false),
+        mode = runCatching {
+            WebDavSchedule.Mode.valueOf(
+                prefs.getString(KEY_SCHEDULE_MODE, WebDavSchedule.Mode.INTERVAL.name)
+                    ?: WebDavSchedule.Mode.INTERVAL.name
+            )
+        }.getOrDefault(WebDavSchedule.Mode.INTERVAL),
+        intervalMinutes = prefs.getInt(KEY_SCHEDULE_INTERVAL, WebDavSchedule.DEFAULT_INTERVAL_MINUTES),
+        hour = prefs.getInt(KEY_SCHEDULE_HOUR, WebDavSchedule.DEFAULT_HOUR),
+        minute = prefs.getInt(KEY_SCHEDULE_MINUTE, 0)
+    )
+
+    fun saveSchedule(schedule: WebDavSchedule) {
+        prefs.edit()
+            .putBoolean(KEY_SCHEDULE_ENABLED, schedule.enabled)
+            .putString(KEY_SCHEDULE_MODE, schedule.mode.name)
+            .putInt(KEY_SCHEDULE_INTERVAL, schedule.normalizedIntervalMinutes)
+            .putInt(KEY_SCHEDULE_HOUR, schedule.hour)
+            .putInt(KEY_SCHEDULE_MINUTE, schedule.minute)
+            .apply()
+    }
+
     var lastSyncAt: Long
         get() = prefs.getLong(KEY_LAST_SYNC, 0L)
         set(value) {
@@ -45,5 +68,10 @@ class WebDavSyncPreferences(context: Context) {
         private const val KEY_USERNAME = "username"
         private const val KEY_PASSWORD = "password"
         private const val KEY_LAST_SYNC = "last_sync_at"
+        private const val KEY_SCHEDULE_ENABLED = "schedule_enabled"
+        private const val KEY_SCHEDULE_MODE = "schedule_mode"
+        private const val KEY_SCHEDULE_INTERVAL = "schedule_interval_minutes"
+        private const val KEY_SCHEDULE_HOUR = "schedule_hour"
+        private const val KEY_SCHEDULE_MINUTE = "schedule_minute"
     }
 }
