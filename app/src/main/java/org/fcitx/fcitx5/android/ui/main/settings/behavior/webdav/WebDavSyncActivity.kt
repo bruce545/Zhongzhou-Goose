@@ -51,6 +51,11 @@ class WebDavSyncActivity : SettingsUiActivity() {
         updateLocalInfo()
     }
 
+    override fun onSupportNavigateUp(): Boolean {
+        onBackPressedDispatcher.onBackPressed()
+        return true
+    }
+
     override fun onPause() {
         super.onPause()
         if (::baseUrlField.isInitialized) preferences.save(currentConfig())
@@ -64,7 +69,6 @@ class WebDavSyncActivity : SettingsUiActivity() {
             setTitle(R.string.webdav_sync_title)
             setNavigationIcon(R.drawable.ic_baseline_arrow_back_24)
             setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description)
-            setNavigationOnClickListener { finish() }
         }
         root.addView(toolbar)
 
