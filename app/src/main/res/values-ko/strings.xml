@@ -861,7 +861,7 @@
     <string name="webdav_sync_schedule_title">예약 동기화</string>
     <string name="webdav_sync_schedule_interval">간격</string>
     <string name="webdav_sync_schedule_daily">매일 시각</string>
-    <string name="webdav_sync_schedule_hint">두 모드는 같은 시/분 드롭다운을 공유합니다. '간격'은 간격으로, '매일 시각'은 하루 중 시각으로 사용됩니다. 네트워크가 연결될 때 실행되므로 조금 늦을 수 있습니다.</string>
+    <string name="webdav_sync_schedule_hint">두 모드는 같은 시/분 드롭다운을 공유합니다. \'간격\'은 간격으로, \'매일 시각\'은 하루 중 시각으로 사용됩니다. 네트워크가 연결될 때 실행되므로 조금 늦을 수 있습니다.</string>
     <string name="webdav_sync_schedule_off">예약 동기화가 꺼져 있습니다</string>
     <string name="webdav_sync_schedule_every">%1$s마다</string>
     <string name="webdav_sync_schedule_daily_at">매일 %1$s</string>
