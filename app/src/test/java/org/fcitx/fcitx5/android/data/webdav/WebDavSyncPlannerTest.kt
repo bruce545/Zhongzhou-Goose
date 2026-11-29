@@ -62,6 +62,30 @@ class WebDavSyncPlannerTest {
     }
 
     @Test
+    fun mtimeOnlyChangeWithIdenticalContentIsSkipped() {
+        val local = mapOf("a.txt" to LocalSnapshot(10, 500, "h1"))
+        val remote = mapOf("a.txt" to RemoteSnapshot(10, 111, "\"e1\""))
+        val record = mapOf("a.txt" to SyncRecord(10, 111, "\"e1\"", 111, "h1"))
+        assertTrue(WebDavSyncPlanner.plan(local, remote, record).isEmpty())
+    }
+
+    @Test
+    fun contentChangeWithIdenticalMetadataUploads() {
+        val local = mapOf("a.txt" to LocalSnapshot(10, 111, "h2"))
+        val remote = mapOf("a.txt" to RemoteSnapshot(10, 111, "\"e1\""))
+        val record = mapOf("a.txt" to SyncRecord(10, 111, "\"e1\"", 111, "h1"))
+        assertEquals(SyncAction.UPLOAD, WebDavSyncPlanner.plan(local, remote, record).single().action)
+    }
+
+    @Test
+    fun oldRecordWithoutHashFallsBackToMetadata() {
+        val local = mapOf("a.txt" to LocalSnapshot(10, 500, "h1"))
+        val remote = mapOf("a.txt" to RemoteSnapshot(10, 111, "\"e1\""))
+        val record = mapOf("a.txt" to SyncRecord(10, 111, "\"e1\"", 111))
+        assertEquals(SyncAction.UPLOAD, WebDavSyncPlanner.plan(local, remote, record).single().action)
+    }
+
+    @Test
     fun planIsSortedByPath() {
         val local = mapOf("b.txt" to LocalSnapshot(1, 1), "a.txt" to LocalSnapshot(1, 1))
         val plan = WebDavSyncPlanner.plan(local, emptyMap(), noRecords)

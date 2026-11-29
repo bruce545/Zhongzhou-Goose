@@ -27,7 +27,8 @@ class WebDavSyncEngine(
         val uploaded: Int,
         val downloaded: Int,
         val conflicts: List<String>,
-        val failures: List<String>
+        val failures: List<String>,
+        val unchanged: Int = 0
     ) {
         val total: Int get() = uploaded + downloaded
     }
@@ -40,12 +41,30 @@ class WebDavSyncEngine(
         val local = localDir.walkTopDown()
             .filter { it.isFile }
             .associate { file ->
-                file.relativeTo(localDir).invariantSeparatorsPath to LocalSnapshot(file.length(), file.lastModified())
+                file.relativeTo(localDir).invariantSeparatorsPath to LocalSnapshot(
+                    file.length(),
+                    file.lastModified(),
+                    sha256Of(file)
+                )
             }
         val remote = client.listFiles()
             .associate { entry -> entry.path to RemoteSnapshot(entry.size, entry.lastModified, entry.etag) }
 
         val records = stateStore.load().toMutableMap()
+        // Rime rewrites the same snapshots with a fresh mtime on every dictionary sync; keep the
+        // recorded metadata current for files whose content is unchanged so the fallback path
+        // stays accurate, and report how many files were skipped for that reason.
+        var unchanged = 0
+        local.forEach { (path, snapshot) ->
+            val record = records[path] ?: return@forEach
+            if (snapshot.sha256 != null && record.localSha256 == snapshot.sha256) {
+                records[path] = record.copy(
+                    localSize = snapshot.size,
+                    localModified = snapshot.lastModified
+                )
+                unchanged++
+            }
+        }
         val plan = WebDavSyncPlanner.plan(local, remote, records)
         var uploaded = 0
         var downloaded = 0
@@ -66,7 +85,8 @@ class WebDavSyncEngine(
                             localSize = localFile.length(),
                             localModified = localFile.lastModified(),
                             remoteEtag = stat?.etag,
-                            remoteModified = stat?.lastModified ?: 0L
+                            remoteModified = stat?.lastModified ?: 0L,
+                            localSha256 = local[path]?.sha256 ?: sha256Of(localFile)
                         )
                         uploaded++
                     }
@@ -83,7 +103,8 @@ class WebDavSyncEngine(
                             localSize = target.length(),
                             localModified = target.lastModified(),
                             remoteEtag = entry?.etag,
-                            remoteModified = entry?.lastModified ?: 0L
+                            remoteModified = entry?.lastModified ?: 0L,
+                            localSha256 = sha256Of(target)
                         )
                         downloaded++
                     }
@@ -98,6 +119,19 @@ class WebDavSyncEngine(
         }
 
         stateStore.save(records)
-        Outcome(uploaded, downloaded, conflicts, failures)
+        Outcome(uploaded, downloaded, conflicts, failures, unchanged)
     }
+
+    private fun sha256Of(file: File): String? = runCatching {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+    }.getOrNull()
 }

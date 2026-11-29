@@ -376,11 +376,13 @@ class WebDavSyncActivity : SettingsUiActivity() {
                         } else {
                             ""
                         }
+                        val unchanged = info.outputData.getInt(WebDavSyncWorker.OUT_UNCHANGED, 0)
                         status.show(
-                            if (empty) {
-                                getString(R.string.webdav_sync_nothing)
-                            } else {
-                                getString(R.string.webdav_sync_done, uploaded, downloaded)
+                            when {
+                                empty && unchanged > 0 ->
+                                    getString(R.string.webdav_sync_nothing_unchanged, unchanged)
+                                empty -> getString(R.string.webdav_sync_nothing)
+                                else -> getString(R.string.webdav_sync_done, uploaded, downloaded)
                             },
                             details,
                             OperationStatusView.State.SUCCESS

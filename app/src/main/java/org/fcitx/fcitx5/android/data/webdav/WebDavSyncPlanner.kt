@@ -9,10 +9,17 @@ data class SyncRecord(
     val localSize: Long,
     val localModified: Long,
     val remoteEtag: String? = null,
-    val remoteModified: Long = 0L
+    val remoteModified: Long = 0L,
+    /** SHA-256 of the local content at the last sync; `null` for records written by older builds. */
+    val localSha256: String? = null
 )
 
-data class LocalSnapshot(val size: Long, val lastModified: Long)
+data class LocalSnapshot(
+    val size: Long,
+    val lastModified: Long,
+    /** SHA-256 of the local content, `null` when it could not be read. */
+    val sha256: String? = null
+)
 
 data class RemoteSnapshot(val size: Long, val lastModified: Long, val etag: String?)
 
@@ -35,6 +42,10 @@ data class SyncPlanItem(val path: String, val action: SyncAction)
 /**
  * Three-way merge between the local `sync` directory, the remote collection and the record of
  * the last successful sync. Pure so it can be unit tested without Android.
+ *
+ * Local changes are decided by content hash when both sides know it: Rime rewrites its
+ * `*.userdb.txt` snapshots on every `sync_user_data`, which bumps the mtime even when nothing
+ * was typed. Hashing keeps that from turning into a pointless upload on every run.
  */
 object WebDavSyncPlanner {
     fun plan(
@@ -50,9 +61,14 @@ object WebDavSyncPlanner {
             val record = synced[path]
             val action = when {
                 localFile != null && remoteFile != null -> {
-                    val localChanged = record == null ||
-                        localFile.size != record.localSize ||
-                        localFile.lastModified != record.localModified
+                    val localChanged = when {
+                        record == null -> true
+                        localFile.sha256 != null && record.localSha256 != null ->
+                            localFile.sha256 != record.localSha256
+
+                        else -> localFile.size != record.localSize ||
+                            localFile.lastModified != record.localModified
+                    }
                     val remoteChanged = record == null ||
                         remoteFile.etag != record.remoteEtag ||
                         remoteFile.lastModified != record.remoteModified

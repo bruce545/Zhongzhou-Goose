@@ -1374,4 +1374,5 @@
     <string name="webdav_sync_failed_unknown">同步失败（没有详细信息）</string>
     <string name="webdav_sync_nothing">没有需要同步的内容</string>
     <string name="webdav_sync_rime_sync">正在同步 Rime 用户词典…</string>
+    <string name="webdav_sync_nothing_unchanged">没有需要同步的内容（%1$d 个文件内容未变）</string>
 </resources>

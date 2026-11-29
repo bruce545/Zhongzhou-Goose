@@ -1379,4 +1379,5 @@
     <string name="webdav_sync_failed_unknown">Sync failed (no details)</string>
     <string name="webdav_sync_nothing">Nothing to sync</string>
     <string name="webdav_sync_rime_sync">Syncing Rime user dictionaries…</string>
+    <string name="webdav_sync_nothing_unchanged">Nothing to sync (%1$d file(s) unchanged)</string>
 </resources>
