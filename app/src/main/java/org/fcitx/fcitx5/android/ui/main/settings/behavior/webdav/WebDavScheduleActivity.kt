@@ -147,7 +147,7 @@ class WebDavScheduleActivity : SettingsUiActivity() {
 
         summary = TextView(this).apply {
             textSize = 18f
-            setTextColor(settingsColor(com.google.android.material.R.attr.colorPrimary))
+            setTextColor(settingsColor(androidx.appcompat.R.attr.colorPrimary))
         }
         card.addView(
             summary,
