@@ -887,4 +887,5 @@
     <string name="webdav_sync_manual_queued">백그라운드에서 시작되었습니다. 이 화면을 나가도 계속됩니다</string>
     <string name="webdav_sync_failed_unknown">동기화 실패(세부 정보 없음)</string>
     <string name="webdav_sync_nothing">동기화할 내용이 없습니다</string>
+    <string name="webdav_sync_rime_sync">Rime 사용자 사전을 동기화하는 중…</string>
 </resources>

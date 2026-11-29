@@ -885,4 +885,5 @@
     <string name="webdav_sync_manual_queued">バックグラウンドで開始しました。この画面を離れても続行します</string>
     <string name="webdav_sync_failed_unknown">同期に失敗しました（詳細なし）</string>
     <string name="webdav_sync_nothing">同期する内容はありません</string>
+    <string name="webdav_sync_rime_sync">Rime のユーザー辞書を同期しています…</string>
 </resources>

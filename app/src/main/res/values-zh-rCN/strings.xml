@@ -1373,4 +1373,5 @@
     <string name="webdav_sync_manual_queued">已转入后台同步，可以离开此页面</string>
     <string name="webdav_sync_failed_unknown">同步失败（没有详细信息）</string>
     <string name="webdav_sync_nothing">没有需要同步的内容</string>
+    <string name="webdav_sync_rime_sync">正在同步 Rime 用户词典…</string>
 </resources>

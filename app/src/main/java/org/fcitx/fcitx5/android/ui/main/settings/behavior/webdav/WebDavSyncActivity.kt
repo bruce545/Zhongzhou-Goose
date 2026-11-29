@@ -345,13 +345,19 @@ class WebDavSyncActivity : SettingsUiActivity() {
                     WorkInfo.State.RUNNING -> {
                         manualRunning = true
                         setBusy(true)
+                        val phase = info.progress.getString(WebDavSyncWorker.PROGRESS_PHASE).orEmpty()
                         val done = info.progress.getInt(WebDavSyncWorker.PROGRESS_DONE, 0)
                         val total = info.progress.getInt(WebDavSyncWorker.PROGRESS_TOTAL, 0)
                         val item = info.progress.getString(WebDavSyncWorker.PROGRESS_ITEM).orEmpty()
                         val percent = if (total > 0) done * 100 / total else 0
                         status.show(
                             getString(R.string.webdav_sync_syncing),
-                            if (item.isBlank()) "" else getString(R.string.webdav_sync_progress, done, total, item),
+                            when {
+                                phase == WebDavSyncWorker.PHASE_RIME ->
+                                    getString(R.string.webdav_sync_rime_sync)
+                                item.isBlank() -> ""
+                                else -> getString(R.string.webdav_sync_progress, done, total, item)
+                            },
                             OperationStatusView.State.WORKING,
                             if (total > 0) percent else null
                         )
