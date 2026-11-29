@@ -874,4 +874,14 @@
     <string name="webdav_sync_schedule_description">バックグラウンドで自動同期します：一定間隔ごと、または毎日決まった時刻に 1 回。</string>
     <string name="webdav_sync_next_sync">次回同期：%1$s</string>
     <string name="webdav_sync_next_sync_pending">次回同期：システムの実行待ち</string>
+    <string name="webdav_notify_channel">WebDAV 同期</string>
+    <string name="webdav_notify_channel_description">バックグラウンド同期の進行状況と結果</string>
+    <string name="webdav_notify_progress_title">WebDAV を同期しています</string>
+    <string name="webdav_notify_progress_text">%1$d/%2$d · %3$s</string>
+    <string name="webdav_notify_result_title">WebDAV 同期が完了しました</string>
+    <string name="webdav_notify_result_text">アップロード %1$d、ダウンロード %2$d</string>
+    <string name="webdav_notify_failed_title">WebDAV 同期に失敗しました</string>
+    <string name="webdav_notify_switch">完了時に通知</string>
+    <string name="webdav_sync_manual_queued">バックグラウンドで開始しました。この画面を離れても続行します</string>
+    <string name="webdav_sync_failed_unknown">同期に失敗しました（詳細なし）</string>
 </resources>

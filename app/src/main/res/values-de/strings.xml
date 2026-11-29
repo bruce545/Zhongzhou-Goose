@@ -871,4 +871,14 @@
     <string name="webdav_sync_schedule_description">Automatisch im Hintergrund synchronisieren: alle paar Stunden oder einmal täglich zu fester Zeit.</string>
     <string name="webdav_sync_next_sync">Nächste Synchronisierung: %1$s</string>
     <string name="webdav_sync_next_sync_pending">Nächste Synchronisierung: wartet auf das System</string>
+    <string name="webdav_notify_channel">WebDAV-Synchronisierung</string>
+    <string name="webdav_notify_channel_description">Fortschritt und Ergebnisse der Hintergrundsynchronisierung</string>
+    <string name="webdav_notify_progress_title">WebDAV wird synchronisiert</string>
+    <string name="webdav_notify_progress_text">%1$d/%2$d · %3$s</string>
+    <string name="webdav_notify_result_title">WebDAV-Synchronisierung abgeschlossen</string>
+    <string name="webdav_notify_result_text">%1$d hochgeladen, %2$d heruntergeladen</string>
+    <string name="webdav_notify_failed_title">WebDAV-Synchronisierung fehlgeschlagen</string>
+    <string name="webdav_notify_switch">Benachrichtigen, wenn fertig</string>
+    <string name="webdav_sync_manual_queued">Im Hintergrund gestartet, diese Seite kann verlassen werden</string>
+    <string name="webdav_sync_failed_unknown">Synchronisierung fehlgeschlagen (keine Details)</string>
 </resources>

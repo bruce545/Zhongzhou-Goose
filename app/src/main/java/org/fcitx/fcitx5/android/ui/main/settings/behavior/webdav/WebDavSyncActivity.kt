@@ -1,13 +1,19 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.ui.main.settings.behavior.webdav
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.work.WorkInfo
 import com.google.android.material.appbar.MaterialToolbar as Toolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
@@ -22,10 +28,9 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.DirectRimeConfig
 import org.fcitx.fcitx5.android.data.webdav.WebDavClient
 import org.fcitx.fcitx5.android.data.webdav.WebDavConfig
-import org.fcitx.fcitx5.android.data.webdav.WebDavSyncEngine
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncPreferences
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncScheduler
-import org.fcitx.fcitx5.android.data.webdav.WebDavSyncStateStore
+import org.fcitx.fcitx5.android.data.webdav.WebDavSyncWorker
 import org.fcitx.fcitx5.android.ui.common.OperationStatusView
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorUi
@@ -33,7 +38,8 @@ import org.fcitx.fcitx5.android.utils.settingsColor
 
 /**
  * Settings page for mirroring the Rime `sync` directory with a WebDAV collection
- * (Nutstore, Nextcloud, Synology, ...). Scheduling lives on [WebDavScheduleActivity].
+ * (Nutstore, Nextcloud, Synology, ...). Scheduling lives on [WebDavScheduleActivity]; both the
+ * manual and the scheduled sync run in [WebDavSyncWorker].
  */
 class WebDavSyncActivity : SettingsUiActivity() {
     private lateinit var baseUrlField: TextInputEditText
@@ -49,12 +55,24 @@ class WebDavSyncActivity : SettingsUiActivity() {
 
     private val preferences by lazy { WebDavSyncPreferences(this) }
     private var busy = false
+    private var manualRequested = false
+    private var manualRunning = false
+    private var pendingManualStart = false
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            if (pendingManualStart) {
+                pendingManualStart = false
+                enqueueManualSync()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
         preferences.load()?.let(::render)
         updateLocalInfo()
+        observeManualSync()
     }
 
     override fun onResume() {
@@ -142,7 +160,7 @@ class WebDavSyncActivity : SettingsUiActivity() {
             isAllCaps = false
             textSize = 14f
             minHeight = dp(48)
-            setOnClickListener { startSync() }
+            setOnClickListener { startManualSync() }
         }
         actions.addView(testButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
         actions.addView(syncButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
@@ -276,73 +294,105 @@ class WebDavSyncActivity : SettingsUiActivity() {
         }
     }
 
-    private fun startSync() {
+    private fun startManualSync() {
         if (busy) return
         val config = collectConfig() ?: return
         preferences.save(config)
         applySchedule()
-        setBusy(true)
-        status.show(getString(R.string.webdav_sync_syncing), "", OperationStatusView.State.WORKING, 0)
-        lifecycleScope.launch {
-            try {
-                val syncDir = withContext(Dispatchers.IO) { localSyncDirectory() }
-                if (syncDir == null || !syncDir.isDirectory) {
-                    status.show(getString(R.string.webdav_sync_no_local_dir), "", OperationStatusView.State.ERROR)
-                    return@launch
-                }
-                val hasFiles = withContext(Dispatchers.IO) { syncDir.walkTopDown().any { it.isFile } }
-                if (!hasFiles) {
-                    status.show(getString(R.string.webdav_sync_empty_local), "", OperationStatusView.State.ERROR)
-                    return@launch
-                }
-                val engine = WebDavSyncEngine(
-                    config = config,
-                    localDir = syncDir,
-                    stateStore = WebDavSyncStateStore(File(filesDir, STATE_FILE))
-                )
-                val outcome = engine.run { done, total, path ->
-                    runOnUiThread {
-                        val percent = if (total <= 0) 0 else done * 100 / total
-                        status.show(
-                            getString(R.string.webdav_sync_syncing),
-                            getString(R.string.webdav_sync_progress, done, total, path),
-                            OperationStatusView.State.WORKING,
-                            percent
-                        )
-                    }
-                }
-                preferences.lastSyncAt = System.currentTimeMillis()
-                showOutcome(outcome)
-            } catch (e: Exception) {
-                status.show(getString(R.string.webdav_sync_failed, describe(e)), "", OperationStatusView.State.ERROR)
-            } finally {
-                setBusy(false)
-                updateLocalInfo()
-            }
+        manualRequested = true
+        if (needsNotificationPermission()) {
+            pendingManualStart = true
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            enqueueManualSync()
         }
     }
 
-    private fun showOutcome(outcome: WebDavSyncEngine.Outcome) {
-        val title = getString(R.string.webdav_sync_done, outcome.uploaded, outcome.downloaded)
-        val details = buildList {
-            if (outcome.conflicts.isNotEmpty()) {
-                add(getString(R.string.webdav_sync_conflicts, outcome.conflicts.size))
+    private fun enqueueManualSync() {
+        manualRequested = true
+        manualRunning = true
+        setBusy(true)
+        status.show(getString(R.string.webdav_sync_syncing), "", OperationStatusView.State.WORKING, 0)
+        WebDavSyncScheduler.enqueueManual(this)
+    }
+
+    private fun needsNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+
+    private fun observeManualSync() {
+        lifecycleScope.launch {
+            WebDavSyncScheduler.manualWorkFlow(this@WebDavSyncActivity).collect { infos ->
+                val info = infos.lastOrNull() ?: return@collect
+                if (!manualRequested && !manualRunning && info.state != WorkInfo.State.RUNNING) {
+                    return@collect
+                }
+                when (info.state) {
+                    WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
+                        manualRunning = true
+                        setBusy(true)
+                        status.show(
+                            getString(R.string.webdav_sync_syncing),
+                            getString(R.string.webdav_sync_manual_queued),
+                            OperationStatusView.State.WORKING,
+                            0
+                        )
+                    }
+
+                    WorkInfo.State.RUNNING -> {
+                        manualRunning = true
+                        setBusy(true)
+                        val done = info.progress.getInt(WebDavSyncWorker.PROGRESS_DONE, 0)
+                        val total = info.progress.getInt(WebDavSyncWorker.PROGRESS_TOTAL, 0)
+                        val item = info.progress.getString(WebDavSyncWorker.PROGRESS_ITEM).orEmpty()
+                        val percent = if (total > 0) done * 100 / total else 0
+                        status.show(
+                            getString(R.string.webdav_sync_syncing),
+                            if (item.isBlank()) "" else getString(R.string.webdav_sync_progress, done, total, item),
+                            OperationStatusView.State.WORKING,
+                            if (total > 0) percent else null
+                        )
+                    }
+
+                    WorkInfo.State.SUCCEEDED -> {
+                        manualRequested = false
+                        manualRunning = false
+                        setBusy(false)
+                        val uploaded = info.outputData.getInt(WebDavSyncWorker.OUT_UPLOADED, 0)
+                        val downloaded = info.outputData.getInt(WebDavSyncWorker.OUT_DOWNLOADED, 0)
+                        val conflicts = info.outputData.getInt(WebDavSyncWorker.OUT_CONFLICTS, 0)
+                        val details = if (conflicts > 0) {
+                            getString(R.string.webdav_sync_conflicts, conflicts)
+                        } else {
+                            ""
+                        }
+                        status.show(
+                            getString(R.string.webdav_sync_done, uploaded, downloaded),
+                            details,
+                            OperationStatusView.State.SUCCESS
+                        )
+                        updateLocalInfo()
+                    }
+
+                    WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                        manualRequested = false
+                        manualRunning = false
+                        setBusy(false)
+                        val error = info.outputData.getString(WebDavSyncWorker.OUT_ERROR).orEmpty()
+                        status.show(
+                            if (error.isBlank()) getString(R.string.webdav_sync_failed_unknown)
+                            else getString(R.string.webdav_sync_failed, error),
+                            "",
+                            OperationStatusView.State.ERROR
+                        )
+                        updateLocalInfo()
+                    }
+                }
             }
-            if (outcome.failures.isNotEmpty()) {
-                add(
-                    getString(
-                        R.string.webdav_sync_failed_files,
-                        outcome.failures.size,
-                        outcome.failures.take(MAX_DETAILED_FAILURES).joinToString("\n")
-                    )
-                )
-            }
-        }.joinToString("\n")
-        status.show(
-            title,
-            details,
-            if (outcome.failures.isEmpty()) OperationStatusView.State.SUCCESS else OperationStatusView.State.ERROR
-        )
+        }
     }
 
     private fun setBusy(value: Boolean) {
@@ -397,13 +447,9 @@ class WebDavSyncActivity : SettingsUiActivity() {
         val effective = if (active) schedule else schedule.copy(enabled = false)
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { WebDavSyncScheduler.apply(applicationContext, effective) }
+            updateScheduleSummary()
         }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
-    companion object {
-        private const val STATE_FILE = "webdav-sync-state.json"
-        private const val MAX_DETAILED_FAILURES = 5
-    }
 }
