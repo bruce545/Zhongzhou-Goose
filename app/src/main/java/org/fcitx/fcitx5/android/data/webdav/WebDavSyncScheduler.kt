@@ -16,8 +16,10 @@ object WebDavSyncScheduler {
 
     fun apply(context: Context, schedule: WebDavSchedule) {
         val manager = WorkManager.getInstance(context.applicationContext)
+        val preferences = WebDavSyncPreferences(context.applicationContext)
         if (!schedule.enabled) {
             manager.cancelUniqueWork(WORK_NAME)
+            preferences.nextSyncAt = 0L
             return
         }
         val daily = schedule.mode == WebDavSchedule.Mode.DAILY
@@ -47,5 +49,13 @@ object WebDavSyncScheduler {
             ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
             request
         )
+        val now = System.currentTimeMillis()
+        preferences.nextSyncAt = if (daily) {
+            now + WebDavSchedule.dailyInitialDelayMillis(
+                now, schedule.hour, schedule.minute, TimeZone.getDefault()
+            )
+        } else {
+            now + schedule.normalizedIntervalMinutes.toLong() * 60_000L
+        }
     }
 }

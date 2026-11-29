@@ -869,4 +869,6 @@
     <string name="webdav_sync_section_server">Server</string>
     <string name="webdav_sync_schedule_enable">Zeitgesteuerte Synchronisierung einschalten</string>
     <string name="webdav_sync_schedule_description">Automatisch im Hintergrund synchronisieren: alle paar Stunden oder einmal täglich zu fester Zeit.</string>
+    <string name="webdav_sync_next_sync">Nächste Synchronisierung: %1$s</string>
+    <string name="webdav_sync_next_sync_pending">Nächste Synchronisierung: wartet auf das System</string>
 </resources>

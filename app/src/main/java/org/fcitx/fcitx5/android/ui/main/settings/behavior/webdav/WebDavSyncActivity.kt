@@ -246,7 +246,11 @@ class WebDavSyncActivity : SettingsUiActivity() {
 
     private fun updateScheduleSummary() {
         if (!::scheduleSummary.isInitialized) return
-        scheduleSummary.text = WebDavScheduleText.summary(this, preferences.loadSchedule())
+        scheduleSummary.text = WebDavScheduleText.nextSync(
+            this,
+            preferences.loadSchedule(),
+            preferences.nextSyncAt
+        )
     }
 
     private fun testConnection() {

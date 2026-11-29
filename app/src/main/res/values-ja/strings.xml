@@ -872,4 +872,6 @@
     <string name="webdav_sync_section_server">サーバー</string>
     <string name="webdav_sync_schedule_enable">定期同期を有効にする</string>
     <string name="webdav_sync_schedule_description">バックグラウンドで自動同期します：一定間隔ごと、または毎日決まった時刻に 1 回。</string>
+    <string name="webdav_sync_next_sync">次回同期：%1$s</string>
+    <string name="webdav_sync_next_sync_pending">次回同期：システムの実行待ち</string>
 </resources>

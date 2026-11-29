@@ -874,4 +874,6 @@
     <string name="webdav_sync_section_server">서버</string>
     <string name="webdav_sync_schedule_enable">예약 동기화 켜기</string>
     <string name="webdav_sync_schedule_description">백그라운드에서 자동으로 동기화합니다: 일정 간격마다 또는 매일 지정한 시각에 한 번.</string>
+    <string name="webdav_sync_next_sync">다음 동기화: %1$s</string>
+    <string name="webdav_sync_next_sync_pending">다음 동기화: 시스템 실행 대기 중</string>
 </resources>
