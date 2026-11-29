@@ -1356,7 +1356,10 @@
     <string name="webdav_sync_schedule_off">Scheduled sync is off</string>
     <string name="webdav_sync_schedule_every">Every %1$s</string>
     <string name="webdav_sync_schedule_daily_at">Daily at %1$s</string>
-    <string name="webdav_sync_schedule_time_title">Pick the daily sync time</string>
     <string name="webdav_sync_interval_minutes">%1$d min</string>
     <string name="webdav_sync_interval_hours">%1$d h</string>
+    <string name="webdav_sync_schedule_open">Scheduled sync settings</string>
+    <string name="webdav_sync_schedule_hour_label">Hours</string>
+    <string name="webdav_sync_schedule_minute_label">Minutes</string>
+    <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
 </resources>

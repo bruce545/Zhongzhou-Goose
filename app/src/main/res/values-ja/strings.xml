@@ -863,7 +863,10 @@
     <string name="webdav_sync_schedule_off">定期同期はオフです</string>
     <string name="webdav_sync_schedule_every">%1$s ごと</string>
     <string name="webdav_sync_schedule_daily_at">毎日 %1$s</string>
-    <string name="webdav_sync_schedule_time_title">毎日の同期時刻を選択</string>
     <string name="webdav_sync_interval_minutes">%1$d 分</string>
     <string name="webdav_sync_interval_hours">%1$d 時間</string>
+    <string name="webdav_sync_schedule_open">定期同期の設定</string>
+    <string name="webdav_sync_schedule_hour_label">時間</string>
+    <string name="webdav_sync_schedule_minute_label">分</string>
+    <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
 </resources>
