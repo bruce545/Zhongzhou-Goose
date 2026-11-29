@@ -242,7 +242,7 @@ class WebDavScheduleActivity : SettingsUiActivity() {
     }
 
     private fun updateSummary() {
-        summary.text = WebDavScheduleText.summary(this, currentSchedule())
+        summary.text = WebDavScheduleText.nextSync(this, currentSchedule(), preferences.nextSyncAt)
     }
 
     /** A schedule without a usable server URL stays stored but is not enqueued. */
@@ -253,6 +253,7 @@ class WebDavScheduleActivity : SettingsUiActivity() {
         val effective = if (active) schedule else schedule.copy(enabled = false)
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { WebDavSyncScheduler.apply(applicationContext, effective) }
+            updateSummary()
         }
     }
 

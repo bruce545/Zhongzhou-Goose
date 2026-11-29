@@ -873,4 +873,6 @@
     <string name="webdav_sync_section_server">Сервер</string>
     <string name="webdav_sync_schedule_enable">Включить синхронизацию по расписанию</string>
     <string name="webdav_sync_schedule_description">Автоматическая синхронизация в фоне: каждые несколько часов или раз в день в заданное время.</string>
+    <string name="webdav_sync_next_sync">Следующая синхронизация: %1$s</string>
+    <string name="webdav_sync_next_sync_pending">Следующая синхронизация: ожидание системы</string>
 </resources>

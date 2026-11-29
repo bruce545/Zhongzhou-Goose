@@ -1360,4 +1360,6 @@
     <string name="webdav_sync_section_server">服务器</string>
     <string name="webdav_sync_schedule_enable">启用定时同步</string>
     <string name="webdav_sync_schedule_description">在后台自动同步：每隔一段时间，或每天固定时刻同步一次。</string>
+    <string name="webdav_sync_next_sync">预计下次同步：%1$s</string>
+    <string name="webdav_sync_next_sync_pending">预计下次同步：等待系统调度</string>
 </resources>

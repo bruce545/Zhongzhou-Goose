@@ -1365,4 +1365,6 @@
     <string name="webdav_sync_section_server">Server</string>
     <string name="webdav_sync_schedule_enable">Turn on scheduled sync</string>
     <string name="webdav_sync_schedule_description">Sync automatically in the background: every few hours, or once a day at a fixed time.</string>
+    <string name="webdav_sync_next_sync">Next sync: %1$s</string>
+    <string name="webdav_sync_next_sync_pending">Next sync: waiting for the system to run it</string>
 </resources>

@@ -1328,4 +1328,6 @@
     <string name="webdav_sync_section_server">伺服器</string>
     <string name="webdav_sync_schedule_enable">啟用定時同步</string>
     <string name="webdav_sync_schedule_description">在背景自動同步：每隔一段時間，或每天固定時刻同步一次。</string>
+    <string name="webdav_sync_next_sync">預計下次同步：%1$s</string>
+    <string name="webdav_sync_next_sync_pending">預計下次同步：等待系統排程</string>
 </resources>

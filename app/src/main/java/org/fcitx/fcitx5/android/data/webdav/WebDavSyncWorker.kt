@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import java.io.File
+import java.util.TimeZone
 import org.fcitx.fcitx5.android.core.DirectRimeConfig
 import timber.log.Timber
 
@@ -17,8 +18,16 @@ import timber.log.Timber
 class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
+        val preferences = WebDavSyncPreferences(applicationContext)
+        return try {
+            runSync(preferences)
+        } finally {
+            refreshNextSync(preferences)
+        }
+    }
+
+    private suspend fun runSync(preferences: WebDavSyncPreferences): Result {
         val context = applicationContext
-        val preferences = WebDavSyncPreferences(context)
         val config = preferences.load() ?: return Result.success()
         if (!config.isValid()) return Result.failure()
         if (!preferences.loadSchedule().enabled) return Result.success()
@@ -46,6 +55,23 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
         } catch (e: Exception) {
             Timber.w(e, "WebDAV scheduled sync failed")
             Result.failure()
+        }
+    }
+
+    /** After a run, the periodic job is due again one period later. */
+    private fun refreshNextSync(preferences: WebDavSyncPreferences) {
+        val schedule = preferences.loadSchedule()
+        if (!schedule.enabled) {
+            preferences.nextSyncAt = 0L
+            return
+        }
+        val now = System.currentTimeMillis()
+        preferences.nextSyncAt = if (schedule.mode == WebDavSchedule.Mode.DAILY) {
+            now + WebDavSchedule.dailyInitialDelayMillis(
+                now, schedule.hour, schedule.minute, TimeZone.getDefault()
+            )
+        } else {
+            now + schedule.normalizedIntervalMinutes.toLong() * 60_000L
         }
     }
 

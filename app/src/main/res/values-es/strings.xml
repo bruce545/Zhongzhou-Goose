@@ -873,4 +873,6 @@
     <string name="webdav_sync_section_server">Servidor</string>
     <string name="webdav_sync_schedule_enable">Activar sincronización programada</string>
     <string name="webdav_sync_schedule_description">Sincroniza automáticamente en segundo plano: cada cierto intervalo o una vez al día a una hora fija.</string>
+    <string name="webdav_sync_next_sync">Próxima sincronización: %1$s</string>
+    <string name="webdav_sync_next_sync_pending">Próxima sincronización: esperando al sistema</string>
 </resources>
