@@ -1350,9 +1350,9 @@
     <string name="webdav_sync_local_info">Local folder: %1$s\nFiles: %2$d · Last sync: %3$s</string>
     <string name="webdav_sync_never">never</string>
     <string name="webdav_sync_schedule_title">Scheduled sync</string>
-    <string name="webdav_sync_schedule_interval">Every interval</string>
-    <string name="webdav_sync_schedule_daily">Daily at a fixed time</string>
-    <string name="webdav_sync_schedule_hint">Runs while the device is online, possibly a bit later than the chosen time. Fill in the server settings above first.</string>
+    <string name="webdav_sync_schedule_interval">How often</string>
+    <string name="webdav_sync_schedule_daily">What time daily</string>
+    <string name="webdav_sync_schedule_hint">Both modes share the hour / minute dropdowns: in “How often” they are an interval, in “What time daily” a time of day. The system runs the job while the device is online, so it may be a little late.</string>
     <string name="webdav_sync_schedule_off">Scheduled sync is off</string>
     <string name="webdav_sync_schedule_every">Every %1$s</string>
     <string name="webdav_sync_schedule_daily_at">Daily at %1$s</string>
@@ -1362,4 +1362,7 @@
     <string name="webdav_sync_schedule_hour_label">Hours</string>
     <string name="webdav_sync_schedule_minute_label">Minutes</string>
     <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
+    <string name="webdav_sync_section_server">Server</string>
+    <string name="webdav_sync_schedule_enable">Turn on scheduled sync</string>
+    <string name="webdav_sync_schedule_description">Sync automatically in the background: every few hours, or once a day at a fixed time.</string>
 </resources>

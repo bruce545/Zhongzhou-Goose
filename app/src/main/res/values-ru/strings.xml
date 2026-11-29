@@ -858,9 +858,9 @@
     <string name="webdav_sync_local_info">Локальная папка: %1$s\nФайлов: %2$d · Последняя синхронизация: %3$s</string>
     <string name="webdav_sync_never">никогда</string>
     <string name="webdav_sync_schedule_title">Синхронизация по расписанию</string>
-    <string name="webdav_sync_schedule_interval">С заданным интервалом</string>
-    <string name="webdav_sync_schedule_daily">Ежедневно в заданное время</string>
-    <string name="webdav_sync_schedule_hint">Выполняется при подключении к сети, возможно немного позже заданного времени. Сначала заполните данные сервера выше.</string>
+    <string name="webdav_sync_schedule_interval">Как часто</string>
+    <string name="webdav_sync_schedule_daily">Время дня</string>
+    <string name="webdav_sync_schedule_hint">Оба режима используют одни и те же списки часов и минут: в «Как часто» это интервал, в «Время дня» — время суток. Задание выполняется при подключении к сети, поэтому возможно небольшое опоздание.</string>
     <string name="webdav_sync_schedule_off">Синхронизация по расписанию выключена</string>
     <string name="webdav_sync_schedule_every">Каждые %1$s</string>
     <string name="webdav_sync_schedule_daily_at">Ежедневно в %1$s</string>
@@ -870,4 +870,7 @@
     <string name="webdav_sync_schedule_hour_label">Часы</string>
     <string name="webdav_sync_schedule_minute_label">Минуты</string>
     <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
+    <string name="webdav_sync_section_server">Сервер</string>
+    <string name="webdav_sync_schedule_enable">Включить синхронизацию по расписанию</string>
+    <string name="webdav_sync_schedule_description">Автоматическая синхронизация в фоне: каждые несколько часов или раз в день в заданное время.</string>
 </resources>

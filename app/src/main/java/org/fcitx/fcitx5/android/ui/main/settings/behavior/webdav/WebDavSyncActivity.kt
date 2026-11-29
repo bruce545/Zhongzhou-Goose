@@ -28,6 +28,8 @@ import org.fcitx.fcitx5.android.data.webdav.WebDavSyncScheduler
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncStateStore
 import org.fcitx.fcitx5.android.ui.common.OperationStatusView
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorUi
+import org.fcitx.fcitx5.android.utils.settingsColor
 
 /**
  * Settings page for mirroring the Rime `sync` directory with a WebDAV collection
@@ -40,8 +42,10 @@ class WebDavSyncActivity : SettingsUiActivity() {
     private lateinit var passwordField: TextInputEditText
     private lateinit var testButton: MaterialButton
     private lateinit var syncButton: MaterialButton
-    private lateinit var status: OperationStatusView
+    private lateinit var scheduleSummary: TextView
+    private lateinit var scheduleButton: MaterialButton
     private lateinit var localInfo: TextView
+    private lateinit var status: OperationStatusView
 
     private val preferences by lazy { WebDavSyncPreferences(this) }
     private var busy = false
@@ -51,6 +55,11 @@ class WebDavSyncActivity : SettingsUiActivity() {
         buildUi()
         preferences.load()?.let(::render)
         updateLocalInfo()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateScheduleSummary()
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -67,7 +76,6 @@ class WebDavSyncActivity : SettingsUiActivity() {
     }
 
     private fun buildUi() {
-        val padding = (20 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val toolbar = Toolbar(this).apply {
             id = R.id.toolbar
@@ -77,80 +85,111 @@ class WebDavSyncActivity : SettingsUiActivity() {
         }
         root.addView(toolbar)
 
-        val content = LinearLayout(this).apply {
+        val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(padding, padding, padding, padding)
+            setPadding(dp(16), dp(16), dp(16), dp(24))
         }
-        content.addView(TextView(this).apply {
-            setText(R.string.webdav_sync_description)
-            textSize = 14f
-        })
-        content.addView(
+        root.addView(ScrollView(this).apply { addView(page) }, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val serverCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+        }
+        serverCard.addView(sectionTitle(R.string.webdav_sync_section_server))
+        serverCard.addView(
             TextView(this).apply {
-                textSize = 12f
-                alpha = 0.7f
-                localInfo = this
+                setText(R.string.webdav_sync_description)
+                textSize = 14f
+                setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
             },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding / 2 }
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
         )
         baseUrlField = addField(
-            content,
+            serverCard,
             R.string.webdav_sync_server_label,
             R.string.webdav_sync_server_hint,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         )
         remoteDirField = addField(
-            content,
+            serverCard,
             R.string.webdav_sync_remote_dir_label,
             R.string.webdav_sync_remote_dir_hint,
             InputType.TYPE_CLASS_TEXT
         )
         usernameField = addField(
-            content,
+            serverCard,
             R.string.webdav_sync_username_label,
             R.string.webdav_sync_username_hint,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         )
         passwordField = addField(
-            content,
+            serverCard,
             R.string.webdav_sync_password_label,
             R.string.webdav_sync_password_hint,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         )
 
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         testButton = MaterialButton(this).apply {
             setText(R.string.webdav_sync_test)
+            isAllCaps = false
+            textSize = 14f
+            minHeight = dp(48)
             setOnClickListener { testConnection() }
         }
         syncButton = MaterialButton(this).apply {
             setText(R.string.webdav_sync_start)
+            isAllCaps = false
+            textSize = 14f
+            minHeight = dp(48)
             setOnClickListener { startSync() }
         }
-        buttons.addView(testButton, LinearLayout.LayoutParams(0, -2, 1f))
-        buttons.addView(syncButton, LinearLayout.LayoutParams(0, -2, 1f))
-        content.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding / 2 })
+        actions.addView(testButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+        actions.addView(syncButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+        serverCard.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
 
-        content.addView(
-            MaterialButton(this).apply {
-                setText(R.string.webdav_sync_schedule_open)
-                setOnClickListener {
-                    startActivity(Intent(this@WebDavSyncActivity, WebDavScheduleActivity::class.java))
-                }
-            },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding / 2 }
+        page.addView(EditorUi.card(this, serverCard), LinearLayout.LayoutParams(-1, -2))
+
+        val scheduleCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+        }
+        scheduleCard.addView(sectionTitle(R.string.webdav_sync_schedule_title))
+        scheduleSummary = TextView(this).apply {
+            textSize = 16f
+            setTextColor(settingsColor(com.google.android.material.R.attr.colorPrimary))
+        }
+        scheduleCard.addView(
+            scheduleSummary,
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
         )
+        scheduleButton = MaterialButton(this).apply {
+            setText(R.string.webdav_sync_schedule_open)
+            isAllCaps = false
+            textSize = 14f
+            minHeight = dp(48)
+            setOnClickListener {
+                startActivity(Intent(this@WebDavSyncActivity, WebDavScheduleActivity::class.java))
+            }
+        }
+        scheduleCard.addView(
+            scheduleButton,
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) }
+        )
+        page.addView(
+            EditorUi.card(this, scheduleCard),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) }
+        )
+
+        localInfo = TextView(this).apply {
+            textSize = 13f
+            setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+        }
+        page.addView(localInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
 
         status = OperationStatusView(this)
-        content.addView(
-            status,
-            LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = padding
-                bottomMargin = padding
-            }
-        )
+        page.addView(status, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
 
-        root.addView(ScrollView(this).apply { addView(content) })
         setContentView(root)
         setSupportActionBar(toolbar)
     }
@@ -168,8 +207,14 @@ class WebDavSyncActivity : SettingsUiActivity() {
         }
         val field = TextInputEditText(this).apply { this.inputType = inputType }
         layout.addView(field, LinearLayout.LayoutParams(-1, -2))
-        parent.addView(layout, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
+        parent.addView(layout, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         return field
+    }
+
+    private fun sectionTitle(res: Int): TextView = TextView(this).apply {
+        setText(res)
+        textSize = 16f
+        setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurface))
     }
 
     private fun render(config: WebDavConfig) {
@@ -199,6 +244,11 @@ class WebDavSyncActivity : SettingsUiActivity() {
         return config
     }
 
+    private fun updateScheduleSummary() {
+        if (!::scheduleSummary.isInitialized) return
+        scheduleSummary.text = WebDavScheduleText.summary(this, preferences.loadSchedule())
+    }
+
     private fun testConnection() {
         if (busy) return
         val config = collectConfig() ?: return
@@ -209,7 +259,11 @@ class WebDavSyncActivity : SettingsUiActivity() {
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) { WebDavClient(config).checkConnection() }
-                status.show(getString(R.string.webdav_sync_test_ok), config.normalizedBaseUrl, OperationStatusView.State.SUCCESS)
+                status.show(
+                    getString(R.string.webdav_sync_test_ok),
+                    config.normalizedBaseUrl,
+                    OperationStatusView.State.SUCCESS
+                )
             } catch (e: Exception) {
                 status.show(getString(R.string.webdav_sync_test_failed, describe(e)), "", OperationStatusView.State.ERROR)
             } finally {
@@ -291,6 +345,7 @@ class WebDavSyncActivity : SettingsUiActivity() {
         busy = value
         testButton.isEnabled = !value
         syncButton.isEnabled = !value
+        scheduleButton.isEnabled = !value
         baseUrlField.isEnabled = !value
         remoteDirField.isEnabled = !value
         usernameField.isEnabled = !value
@@ -340,6 +395,8 @@ class WebDavSyncActivity : SettingsUiActivity() {
             withContext(Dispatchers.IO) { WebDavSyncScheduler.apply(applicationContext, effective) }
         }
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         private const val STATE_FILE = "webdav-sync-state.json"

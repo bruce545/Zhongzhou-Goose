@@ -858,9 +858,9 @@
     <string name="webdav_sync_local_info">Carpeta local: %1$s\nArchivos: %2$d · Última sincronización: %3$s</string>
     <string name="webdav_sync_never">nunca</string>
     <string name="webdav_sync_schedule_title">Sincronización programada</string>
-    <string name="webdav_sync_schedule_interval">Cada cierto intervalo</string>
-    <string name="webdav_sync_schedule_daily">Diariamente a una hora fija</string>
-    <string name="webdav_sync_schedule_hint">Se ejecuta cuando hay conexión, puede retrasarse un poco. Rellena antes los datos del servidor.</string>
+    <string name="webdav_sync_schedule_interval">Cada cuánto</string>
+    <string name="webdav_sync_schedule_daily">Hora diaria</string>
+    <string name="webdav_sync_schedule_hint">Ambos modos comparten los desplegables de hora y minuto: en «Cada cuánto» son un intervalo, en «Hora diaria» una hora del día. Se ejecuta con conexión, puede retrasarse un poco.</string>
     <string name="webdav_sync_schedule_off">La sincronización programada está desactivada</string>
     <string name="webdav_sync_schedule_every">Cada %1$s</string>
     <string name="webdav_sync_schedule_daily_at">Diariamente a las %1$s</string>
@@ -870,4 +870,7 @@
     <string name="webdav_sync_schedule_hour_label">Horas</string>
     <string name="webdav_sync_schedule_minute_label">Minutos</string>
     <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
+    <string name="webdav_sync_section_server">Servidor</string>
+    <string name="webdav_sync_schedule_enable">Activar sincronización programada</string>
+    <string name="webdav_sync_schedule_description">Sincroniza automáticamente en segundo plano: cada cierto intervalo o una vez al día a una hora fija.</string>
 </resources>
