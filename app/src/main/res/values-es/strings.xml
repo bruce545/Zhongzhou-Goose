@@ -851,7 +851,7 @@
     <string name="webdav_sync_conflicts">%1$d archivo(s) cambiaron en ambos lados; se conservó la copia más reciente</string>
     <string name="webdav_sync_failed">Error de sincronización: %1$s</string>
     <string name="webdav_sync_failed_files">%1$d archivo(s) fallaron:\n%2$s</string>
-    <string name="webdav_sync_no_local_dir">No se encuentra la carpeta sync local. Ejecuta antes una sincronización de Rime.</string>
+    <string name="webdav_sync_no_local_dir">No se puede acceder al directorio de datos de Rime</string>
     <string name="webdav_sync_empty_local">La carpeta sync local está vacía. Ejecuta antes una sincronización de Rime.</string>
     <string name="webdav_sync_invalid_url">Dirección no válida: debe empezar por http:// o https://</string>
     <string name="webdav_sync_missing_remote_dir">La carpeta remota es obligatoria</string>
@@ -885,4 +885,5 @@
     <string name="webdav_notify_switch">Notificar al terminar</string>
     <string name="webdav_sync_manual_queued">Iniciado en segundo plano, puedes salir de esta página</string>
     <string name="webdav_sync_failed_unknown">Error de sincronización (sin detalles)</string>
+    <string name="webdav_sync_nothing">Nada que sincronizar</string>
 </resources>

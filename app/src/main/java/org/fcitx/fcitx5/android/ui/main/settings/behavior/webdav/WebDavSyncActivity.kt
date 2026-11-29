@@ -364,13 +364,18 @@ class WebDavSyncActivity : SettingsUiActivity() {
                         val uploaded = info.outputData.getInt(WebDavSyncWorker.OUT_UPLOADED, 0)
                         val downloaded = info.outputData.getInt(WebDavSyncWorker.OUT_DOWNLOADED, 0)
                         val conflicts = info.outputData.getInt(WebDavSyncWorker.OUT_CONFLICTS, 0)
+                        val empty = info.outputData.getBoolean(WebDavSyncWorker.OUT_EMPTY, false)
                         val details = if (conflicts > 0) {
                             getString(R.string.webdav_sync_conflicts, conflicts)
                         } else {
                             ""
                         }
                         status.show(
-                            getString(R.string.webdav_sync_done, uploaded, downloaded),
+                            if (empty) {
+                                getString(R.string.webdav_sync_nothing)
+                            } else {
+                                getString(R.string.webdav_sync_done, uploaded, downloaded)
+                            },
                             details,
                             OperationStatusView.State.SUCCESS
                         )

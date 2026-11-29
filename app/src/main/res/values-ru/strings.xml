@@ -851,7 +851,7 @@
     <string name="webdav_sync_conflicts">%1$d файл(ов) изменены с обеих сторон; оставлена более новая копия</string>
     <string name="webdav_sync_failed">Ошибка синхронизации: %1$s</string>
     <string name="webdav_sync_failed_files">Не удалось обработать %1$d файл(ов):\n%2$s</string>
-    <string name="webdav_sync_no_local_dir">Локальная папка sync не найдена. Сначала выполните синхронизацию в Rime.</string>
+    <string name="webdav_sync_no_local_dir">Нет доступа к каталогу данных Rime</string>
     <string name="webdav_sync_empty_local">Локальная папка sync пуста. Сначала выполните синхронизацию в Rime.</string>
     <string name="webdav_sync_invalid_url">Неверный адрес: должен начинаться с http:// или https://</string>
     <string name="webdav_sync_missing_remote_dir">Укажите папку на сервере</string>
@@ -885,4 +885,5 @@
     <string name="webdav_notify_switch">Уведомлять по завершении</string>
     <string name="webdav_sync_manual_queued">Запущено в фоне, страницу можно закрыть</string>
     <string name="webdav_sync_failed_unknown">Ошибка синхронизации (без подробностей)</string>
+    <string name="webdav_sync_nothing">Нечего синхронизировать</string>
 </resources>

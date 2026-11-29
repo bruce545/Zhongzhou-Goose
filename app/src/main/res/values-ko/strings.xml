@@ -852,7 +852,7 @@
     <string name="webdav_sync_conflicts">파일 %1$d개가 양쪽에서 변경되어 더 새로운 사본을 남겼습니다</string>
     <string name="webdav_sync_failed">동기화 실패: %1$s</string>
     <string name="webdav_sync_failed_files">파일 %1$d개 실패:\n%2$s</string>
-    <string name="webdav_sync_no_local_dir">로컬 sync 폴더를 찾을 수 없습니다. 먼저 Rime 동기화를 실행하세요.</string>
+    <string name="webdav_sync_no_local_dir">Rime 데이터 디렉터리에 접근할 수 없습니다</string>
     <string name="webdav_sync_empty_local">로컬 sync 폴더가 비어 있습니다. 먼저 Rime 동기화를 실행하세요.</string>
     <string name="webdav_sync_invalid_url">잘못된 주소입니다. http:// 또는 https://로 시작해야 합니다</string>
     <string name="webdav_sync_missing_remote_dir">원격 폴더를 입력하세요</string>
@@ -886,4 +886,5 @@
     <string name="webdav_notify_switch">완료 시 알림</string>
     <string name="webdav_sync_manual_queued">백그라운드에서 시작되었습니다. 이 화면을 나가도 계속됩니다</string>
     <string name="webdav_sync_failed_unknown">동기화 실패(세부 정보 없음)</string>
+    <string name="webdav_sync_nothing">동기화할 내용이 없습니다</string>
 </resources>
