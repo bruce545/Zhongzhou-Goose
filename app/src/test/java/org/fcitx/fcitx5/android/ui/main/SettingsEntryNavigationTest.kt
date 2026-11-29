@@ -24,6 +24,7 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.AdvancedSettingsFragme
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.RimeSchemeUpdatesFragment
 import org.fcitx.fcitx5.android.ui.main.settings.group.SettingsGroupFragment
 import org.fcitx.fcitx5.android.ui.main.settings.im.InputMethodConfigFragment
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.webdav.WebDavSyncActivity
 import org.fcitx.fcitx5.android.ui.main.settings.im.RimeEngineManagerActivity
 import org.fcitx.fcitx5.android.ui.main.settings.voice.JsVoicePluginsActivity
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
@@ -196,7 +197,12 @@ class SettingsEntryNavigationTest {
         ))
         rimePage(raw) { activity, rime ->
             assertEquals(listOf(activity.getString(R.string.rime_engine_variants_title), "Engine option",
-                activity.getString(R.string.allow_ime_in_password_fields)), rime.preferenceScreen.entries().map { it.title })
+                activity.getString(R.string.allow_ime_in_password_fields),
+                activity.getString(R.string.webdav_sync_title)),
+                rime.preferenceScreen.entries().map { it.title })
+            rime.preferenceScreen.findPreference<Preference>("webdav_sync")!!.performClick()
+            assertEquals(WebDavSyncActivity::class.java.name,
+                shadowOf(activity).nextStartedActivity.component?.className)
         }
     }
 
