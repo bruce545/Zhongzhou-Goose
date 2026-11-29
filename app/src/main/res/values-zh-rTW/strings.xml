@@ -1306,7 +1306,7 @@
     <string name="webdav_sync_conflicts">其中 %1$d 個檔案兩側都修改過，已保留較新的一份</string>
     <string name="webdav_sync_failed">同步失敗：%1$s</string>
     <string name="webdav_sync_failed_files">%1$d 個檔案失敗：\n%2$s</string>
-    <string name="webdav_sync_no_local_dir">找不到本機 sync 目錄，請先在 Rime 中執行一次同步</string>
+    <string name="webdav_sync_no_local_dir">無法存取 Rime 資料目錄</string>
     <string name="webdav_sync_empty_local">本機 sync 目錄為空，請先在 Rime 中執行一次同步</string>
     <string name="webdav_sync_invalid_url">伺服器位址無效，需要以 http:// 或 https:// 開頭</string>
     <string name="webdav_sync_missing_remote_dir">請填寫遠端目錄</string>
@@ -1340,4 +1340,5 @@
     <string name="webdav_notify_switch">完成後通知</string>
     <string name="webdav_sync_manual_queued">已轉入背景同步，可以離開此頁面</string>
     <string name="webdav_sync_failed_unknown">同步失敗（沒有詳細資訊）</string>
+    <string name="webdav_sync_nothing">沒有需要同步的內容</string>
 </resources>

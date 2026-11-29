@@ -1343,7 +1343,7 @@
     <string name="webdav_sync_conflicts">%1$d file(s) changed on both sides; the newer copy was kept</string>
     <string name="webdav_sync_failed">Sync failed: %1$s</string>
     <string name="webdav_sync_failed_files">%1$d file(s) failed:\n%2$s</string>
-    <string name="webdav_sync_no_local_dir">Local sync folder not found. Run a Rime sync first.</string>
+    <string name="webdav_sync_no_local_dir">Cannot access the Rime data directory</string>
     <string name="webdav_sync_empty_local">Local sync folder is empty. Run a Rime sync first.</string>
     <string name="webdav_sync_invalid_url">Invalid server URL: it must start with http:// or https://</string>
     <string name="webdav_sync_missing_remote_dir">Remote folder is required</string>
@@ -1377,4 +1377,5 @@
     <string name="webdav_notify_switch">Notify when finished</string>
     <string name="webdav_sync_manual_queued">Started in the background, you can leave this page</string>
     <string name="webdav_sync_failed_unknown">Sync failed (no details)</string>
+    <string name="webdav_sync_nothing">Nothing to sync</string>
 </resources>

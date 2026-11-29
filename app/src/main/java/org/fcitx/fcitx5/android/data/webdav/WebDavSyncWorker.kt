@@ -57,11 +57,14 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
                 val rime = DirectRimeConfig(context).apply { load() }
                 File(rime.user, "sync")
             }.getOrNull()
-            if (syncDir == null || !syncDir.isDirectory) {
-                return@coroutineScope reportSkip(manual, context.getString(R.string.webdav_sync_no_local_dir))
-            }
-            if (syncDir.walkTopDown().none { it.isFile }) {
-                return@coroutineScope reportSkip(manual, context.getString(R.string.webdav_sync_empty_local))
+            // Before the first Rime user-data sync the folder simply does not exist yet; the
+            // WebDAV mirror then starts empty and pulls whatever the server already has.
+            if (syncDir == null || (!syncDir.isDirectory && !syncDir.mkdirs())) {
+                return@coroutineScope reportFailure(
+                    preferences,
+                    manual,
+                    context.getString(R.string.webdav_sync_no_local_dir)
+                )
             }
 
             // The engine reports progress from a plain callback; the channel serialises the
@@ -102,15 +105,21 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
                     "WebDAV sync: %d uploaded, %d downloaded, %d conflicts, %d failures",
                     outcome.uploaded, outcome.downloaded, outcome.conflicts.size, outcome.failures.size
                 )
+                val nothingToDo = outcome.uploaded == 0 && outcome.downloaded == 0 &&
+                    outcome.failures.isEmpty()
                 if (manual || preferences.notifyOnResult) {
                     WebDavNotifications.showResult(
                         context,
                         context.getString(R.string.webdav_notify_result_title),
-                        context.getString(
-                            R.string.webdav_notify_result_text,
-                            outcome.uploaded,
-                            outcome.downloaded
-                        )
+                        if (nothingToDo) {
+                            context.getString(R.string.webdav_sync_nothing)
+                        } else {
+                            context.getString(
+                                R.string.webdav_notify_result_text,
+                                outcome.uploaded,
+                                outcome.downloaded
+                            )
+                        }
                     )
                 }
                 if (outcome.failures.isEmpty()) {
@@ -118,7 +127,8 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
                         workDataOf(
                             OUT_UPLOADED to outcome.uploaded,
                             OUT_DOWNLOADED to outcome.downloaded,
-                            OUT_CONFLICTS to outcome.conflicts.size
+                            OUT_CONFLICTS to outcome.conflicts.size,
+                            OUT_EMPTY to nothingToDo
                         )
                     )
                 } else {
@@ -151,13 +161,14 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
             }
         }
 
-    private fun reportSkip(manual: Boolean, message: String): Result {
-        if (!manual) return Result.success()
-        WebDavNotifications.showResult(
-            applicationContext,
-            applicationContext.getString(R.string.webdav_notify_failed_title),
-            message
-        )
+    private fun reportFailure(preferences: WebDavSyncPreferences, manual: Boolean, message: String): Result {
+        if (manual || preferences.notifyOnResult) {
+            WebDavNotifications.showResult(
+                applicationContext,
+                applicationContext.getString(R.string.webdav_notify_failed_title),
+                message
+            )
+        }
         return Result.failure(workDataOf(OUT_ERROR to message))
     }
 
@@ -203,6 +214,7 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
         const val OUT_CONFLICTS = "conflicts"
         const val OUT_FAILED = "failed"
         const val OUT_ERROR = "error"
+        const val OUT_EMPTY = "empty"
         const val STATE_FILE = "webdav-sync-state.json"
         private const val FOREGROUND_UPDATE_INTERVAL_MS = 400L
         private const val MAX_ERROR_ITEMS = 3
