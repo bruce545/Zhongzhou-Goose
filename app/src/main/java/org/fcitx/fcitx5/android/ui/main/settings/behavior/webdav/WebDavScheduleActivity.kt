@@ -2,18 +2,19 @@
 package org.fcitx.fcitx5.android.ui.main.settings.behavior.webdav
 
 import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
-import androidx.appcompat.widget.SwitchCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar as Toolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -22,28 +23,30 @@ import org.fcitx.fcitx5.android.data.webdav.WebDavSchedule
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncPreferences
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncScheduler
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorUi
+import org.fcitx.fcitx5.android.utils.settingsColor
 
 /**
- * Schedules for the WebDAV sync: either a fixed interval or a fixed time of day. Both share the
- * same hour / minute dropdowns, so switching the mode keeps the numbers the user just picked.
+ * Schedules for the WebDAV sync: every H h M min, or every day at H:M. Both modes share the same
+ * hour / minute dropdowns, so switching the mode keeps the numbers the user just picked.
  */
 class WebDavScheduleActivity : SettingsUiActivity() {
-    private lateinit var enabledSwitch: SwitchCompat
-    private lateinit var intervalRadio: RadioButton
-    private lateinit var dailyRadio: RadioButton
-    private lateinit var hourSpinner: Spinner
-    private lateinit var minuteSpinner: Spinner
+    private lateinit var enabledSwitch: MaterialSwitch
+    private lateinit var modeGroup: MaterialButtonToggleGroup
+    private lateinit var hourInput: MaterialAutoCompleteTextView
+    private lateinit var minuteInput: MaterialAutoCompleteTextView
     private lateinit var summary: TextView
+    private lateinit var hint: TextView
 
     private val preferences by lazy { WebDavSyncPreferences(this) }
     private var rendering = false
+    private var selectedHour = WebDavSchedule.DEFAULT_HOUR
+    private var selectedMinute = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
-        rendering = true
         render(preferences.loadSchedule())
-        rendering = false
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -52,7 +55,6 @@ class WebDavScheduleActivity : SettingsUiActivity() {
     }
 
     private fun buildUi() {
-        val padding = (20 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val toolbar = Toolbar(this).apply {
             id = R.id.toolbar
@@ -62,117 +64,149 @@ class WebDavScheduleActivity : SettingsUiActivity() {
         }
         root.addView(toolbar)
 
-        val content = LinearLayout(this).apply {
+        val scroll = ScrollView(this)
+        val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(padding, padding, padding, padding)
+            setPadding(dp(16), dp(16), dp(16), dp(24))
         }
-        enabledSwitch = SwitchCompat(this).apply {
-            setText(R.string.webdav_sync_schedule_title)
-            setOnCheckedChangeListener { _, _ -> onChanged() }
-        }
-        content.addView(enabledSwitch, LinearLayout.LayoutParams(-1, -2))
+        scroll.addView(page)
 
-        val modes = RadioGroup(this).apply {
-            orientation = RadioGroup.HORIZONTAL
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+        }
+        card.addView(sectionTitle(R.string.webdav_sync_schedule_title))
+        card.addView(
+            TextView(this).apply {
+                setText(R.string.webdav_sync_schedule_description)
+                textSize = 14f
+                setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
+        )
+
+        enabledSwitch = MaterialSwitch(this).apply {
+            setText(R.string.webdav_sync_schedule_enable)
+            textSize = 16f
+            minHeight = dp(48)
             setOnCheckedChangeListener { _, _ -> onChanged() }
         }
-        intervalRadio = RadioButton(this).apply {
+        card.addView(enabledSwitch, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+
+        modeGroup = MaterialButtonToggleGroup(this).apply {
+            isSingleSelection = true
+            isSelectionRequired = false
+            addOnButtonCheckedListener { _, _, isChecked -> if (isChecked) onChanged() }
+        }
+        val intervalButton = MaterialButton(
+            this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
+        ).apply {
             id = View.generateViewId()
             setText(R.string.webdav_sync_schedule_interval)
+            isAllCaps = false
+            textSize = 14f
+            isCheckable = true
+            minHeight = dp(48)
         }
-        dailyRadio = RadioButton(this).apply {
+        val dailyButton = MaterialButton(
+            this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
+        ).apply {
             id = View.generateViewId()
             setText(R.string.webdav_sync_schedule_daily)
+            isAllCaps = false
+            textSize = 14f
+            isCheckable = true
+            minHeight = dp(48)
         }
-        modes.addView(intervalRadio)
-        modes.addView(dailyRadio)
-        content.addView(modes, LinearLayout.LayoutParams(-1, -2))
+        modeGroup.addView(intervalButton, LinearLayout.LayoutParams(0, -2, 1f))
+        modeGroup.addView(dailyButton, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(
+            modeGroup,
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+        )
 
-        hourSpinner = numericSpinner(content, HOURS, R.string.webdav_sync_schedule_hour_label, padding)
-        minuteSpinner = numericSpinner(content, MINUTES, R.string.webdav_sync_schedule_minute_label, padding)
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val hourField = dropdown(R.string.webdav_sync_schedule_hour_label, HOURS.map(::formatNumber)) { index ->
+            selectedHour = HOURS[index]
+        }
+        hourInput = hourField.second
+        val minuteField = dropdown(
+            R.string.webdav_sync_schedule_minute_label,
+            MINUTES.map(::formatNumber)
+        ) { index -> selectedMinute = MINUTES[index] }
+        minuteInput = minuteField.second
+        row.addView(
+            hourField.first,
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) }
+        )
+        row.addView(
+            minuteField.first,
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) }
+        )
+        card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
 
         summary = TextView(this).apply {
-            textSize = 12f
-            alpha = 0.7f
+            textSize = 18f
+            setTextColor(settingsColor(com.google.android.material.R.attr.colorPrimary))
         }
-        content.addView(
+        card.addView(
             summary,
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding / 2 }
-        )
-        content.addView(
-            TextView(this).apply {
-                setText(R.string.webdav_sync_schedule_hint)
-                textSize = 12f
-                alpha = 0.7f
-            },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding / 3 }
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) }
         )
 
-        root.addView(ScrollView(this).apply { addView(content) })
+        page.addView(EditorUi.card(this, card), LinearLayout.LayoutParams(-1, -2))
+
+        hint = TextView(this).apply {
+            setText(R.string.webdav_sync_schedule_hint)
+            textSize = 13f
+            setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+        }
+        page.addView(hint, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         setSupportActionBar(toolbar)
     }
 
-    private fun numericSpinner(
-        parent: LinearLayout,
-        values: List<Int>,
+    private fun dropdown(
         labelRes: Int,
-        padding: Int
-    ): Spinner {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
+        labels: List<String>,
+        onSelected: (Int) -> Unit
+    ): Pair<TextInputLayout, MaterialAutoCompleteTextView> {
+        val layout = TextInputLayout(this).apply {
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            hint = getString(labelRes)
+            endIconMode = TextInputLayout.END_ICON_DROPDOWN_MENU
+            setEndIconContentDescription(labelRes)
         }
-        row.addView(
-            TextView(this).apply {
-                setText(labelRes)
-                textSize = 14f
-            },
-            LinearLayout.LayoutParams(0, -2, 1f)
-        )
-        val spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@WebDavScheduleActivity,
-                android.R.layout.simple_spinner_item,
-                values.map { String.format(java.util.Locale.US, "%02d", it) }
-            ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(
-                    parent: AdapterView<*>?,
-                    view: View?,
-                    position: Int,
-                    id: Long
-                ) = onChanged()
-
-                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        val field = MaterialAutoCompleteTextView(this).apply {
+            inputType = InputType.TYPE_NULL
+            isCursorVisible = false
+            setSimpleItems(labels.toTypedArray())
+            setOnClickListener { showDropDown() }
+            setOnItemClickListener { _, _, position, _ ->
+                onSelected(position.coerceIn(0, labels.lastIndex))
+                onChanged()
             }
         }
-        row.addView(spinner, LinearLayout.LayoutParams(0, -2, 1f))
-        parent.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding / 3 })
-        return spinner
+        layout.addView(field, LinearLayout.LayoutParams(-1, -2))
+        return layout to field
     }
 
     private fun render(schedule: WebDavSchedule) {
+        rendering = true
         enabledSwitch.isChecked = schedule.enabled
-        if (schedule.mode == WebDavSchedule.Mode.DAILY) {
-            dailyRadio.isChecked = true
-        } else {
-            intervalRadio.isChecked = true
-        }
-        val hour = if (schedule.mode == WebDavSchedule.Mode.DAILY) {
-            schedule.hour
-        } else {
-            schedule.normalizedIntervalMinutes / 60
-        }
-        val minute = if (schedule.mode == WebDavSchedule.Mode.DAILY) {
-            schedule.minute
-        } else {
-            schedule.normalizedIntervalMinutes % 60
-        }
-        hourSpinner.setSelection(HOURS.indexOf(hour).coerceAtLeast(0), false)
-        minuteSpinner.setSelection(minuteIndex(minute), false)
+        val daily = schedule.mode == WebDavSchedule.Mode.DAILY
+        modeGroup.check(if (daily) modeGroup.getChildAt(1).id else modeGroup.getChildAt(0).id)
+        selectedHour = if (daily) schedule.hour else schedule.normalizedIntervalMinutes / 60
+        selectedMinute = nearestMinute(
+            if (daily) schedule.minute else schedule.normalizedIntervalMinutes % 60
+        )
+        hourInput.setText(formatNumber(selectedHour), false)
+        minuteInput.setText(formatNumber(selectedMinute), false)
         updateControls()
         updateSummary()
+        rendering = false
     }
 
     private fun onChanged() {
@@ -185,52 +219,30 @@ class WebDavScheduleActivity : SettingsUiActivity() {
     }
 
     private fun currentSchedule(): WebDavSchedule {
-        val hour = HOURS[hourSpinner.selectedItemPosition.coerceIn(0, HOURS.lastIndex)]
-        val minute = MINUTES[minuteSpinner.selectedItemPosition.coerceIn(0, MINUTES.lastIndex)]
+        val minutes = selectedHour * 60 + selectedMinute
         return WebDavSchedule(
             enabled = enabledSwitch.isChecked,
-            mode = if (dailyRadio.isChecked) WebDavSchedule.Mode.DAILY else WebDavSchedule.Mode.INTERVAL,
-            intervalMinutes = hour * 60 + minute,
-            hour = hour,
-            minute = minute
+            mode = if (modeGroup.checkedButtonId == modeGroup.getChildAt(1).id) {
+                WebDavSchedule.Mode.DAILY
+            } else {
+                WebDavSchedule.Mode.INTERVAL
+            },
+            intervalMinutes = minutes,
+            hour = selectedHour,
+            minute = selectedMinute
         )
     }
 
     private fun updateControls() {
         val enabled = enabledSwitch.isChecked
-        intervalRadio.isEnabled = enabled
-        dailyRadio.isEnabled = enabled
-        hourSpinner.isEnabled = enabled
-        minuteSpinner.isEnabled = enabled
+        modeGroup.getChildAt(0)?.isEnabled = enabled
+        modeGroup.getChildAt(1)?.isEnabled = enabled
+        hourInput.isEnabled = enabled
+        minuteInput.isEnabled = enabled
     }
 
     private fun updateSummary() {
-        val schedule = currentSchedule()
-        summary.text = when {
-            !schedule.enabled -> getString(R.string.webdav_sync_schedule_off)
-            schedule.mode == WebDavSchedule.Mode.DAILY -> getString(
-                R.string.webdav_sync_schedule_daily_at,
-                String.format(java.util.Locale.US, "%02d:%02d", schedule.hour, schedule.minute)
-            )
-
-            else -> getString(R.string.webdav_sync_schedule_every, intervalText(schedule))
-        }
-    }
-
-    private fun intervalText(schedule: WebDavSchedule): String {
-        val total = schedule.normalizedIntervalMinutes
-        val hours = total / 60
-        val minutes = total % 60
-        return when {
-            hours > 0 && minutes > 0 -> getString(
-                R.string.webdav_sync_interval_hours_minutes,
-                getString(R.string.webdav_sync_interval_hours, hours),
-                getString(R.string.webdav_sync_interval_minutes, minutes)
-            )
-
-            hours > 0 -> getString(R.string.webdav_sync_interval_hours, hours)
-            else -> getString(R.string.webdav_sync_interval_minutes, minutes)
-        }
+        summary.text = WebDavScheduleText.summary(this, currentSchedule())
     }
 
     /** A schedule without a usable server URL stays stored but is not enqueued. */
@@ -244,14 +256,26 @@ class WebDavScheduleActivity : SettingsUiActivity() {
         }
     }
 
-    /** Snaps a minute value to the closest entry of the 5-minute dropdown. */
-    private fun minuteIndex(value: Int): Int {
-        val snapped = (value.coerceIn(0, 55) + 2) / 5 * 5
-        return MINUTES.indexOf(snapped).coerceAtLeast(0)
+    private fun sectionTitle(res: Int): TextView = TextView(this).apply {
+        setText(res)
+        textSize = 16f
+        setPadding(0, 0, 0, 0)
+        gravity = Gravity.START
+        setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurface))
     }
 
+    private fun nearestMinute(value: Int): Int {
+        val index = (value.coerceIn(0, 59) + MINUTE_STEP / 2) / MINUTE_STEP
+        return MINUTES[index.coerceIn(0, MINUTES.lastIndex)]
+    }
+
+    private fun formatNumber(value: Int): String = String.format(java.util.Locale.US, "%02d", value)
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
     companion object {
+        private const val MINUTE_STEP = 15
         private val HOURS = (0..23).toList()
-        private val MINUTES = (0..55 step 5).toList()
+        private val MINUTES = (0..59 step MINUTE_STEP).toList()
     }
 }

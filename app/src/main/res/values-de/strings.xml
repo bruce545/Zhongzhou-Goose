@@ -854,9 +854,9 @@
     <string name="webdav_sync_local_info">Lokaler Ordner: %1$s\nDateien: %2$d · Letzte Synchronisierung: %3$s</string>
     <string name="webdav_sync_never">nie</string>
     <string name="webdav_sync_schedule_title">Zeitgesteuerte Synchronisierung</string>
-    <string name="webdav_sync_schedule_interval">In festem Intervall</string>
-    <string name="webdav_sync_schedule_daily">Täglich zu fester Zeit</string>
-    <string name="webdav_sync_schedule_hint">Läuft bei bestehender Verbindung, evtl. etwas später als geplant. Zuerst die Serverdaten oben ausfüllen.</string>
+    <string name="webdav_sync_schedule_interval">Wie oft</string>
+    <string name="webdav_sync_schedule_daily">Täglich um</string>
+    <string name="webdav_sync_schedule_hint">Beide Modi teilen die Stunden-/Minuten-Auswahl: Bei „Wie oft“ als Intervall, bei „Täglich um“ als Uhrzeit. Der Job läuft bei bestehender Verbindung, evtl. etwas später.</string>
     <string name="webdav_sync_schedule_off">Zeitgesteuerte Synchronisierung ist aus</string>
     <string name="webdav_sync_schedule_every">Alle %1$s</string>
     <string name="webdav_sync_schedule_daily_at">Täglich um %1$s</string>
@@ -866,4 +866,7 @@
     <string name="webdav_sync_schedule_hour_label">Stunden</string>
     <string name="webdav_sync_schedule_minute_label">Minuten</string>
     <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
+    <string name="webdav_sync_section_server">Server</string>
+    <string name="webdav_sync_schedule_enable">Zeitgesteuerte Synchronisierung einschalten</string>
+    <string name="webdav_sync_schedule_description">Automatisch im Hintergrund synchronisieren: alle paar Stunden oder einmal täglich zu fester Zeit.</string>
 </resources>

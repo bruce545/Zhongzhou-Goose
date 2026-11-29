@@ -1313,9 +1313,9 @@
     <string name="webdav_sync_local_info">本機目錄：%1$s\n檔案數：%2$d · 上次同步：%3$s</string>
     <string name="webdav_sync_never">從未同步</string>
     <string name="webdav_sync_schedule_title">定時同步</string>
-    <string name="webdav_sync_schedule_interval">每隔一段時間</string>
-    <string name="webdav_sync_schedule_daily">每天定時</string>
-    <string name="webdav_sync_schedule_hint">由系統在連網時執行，可能比設定時間稍晚；請先填好上面的伺服器資訊。</string>
+    <string name="webdav_sync_schedule_interval">每隔多久</string>
+    <string name="webdav_sync_schedule_daily">每天幾點</string>
+    <string name="webdav_sync_schedule_hint">「每隔多久」和「每天幾點」共用同一組小時 / 分鐘下拉：前者當作間隔，後者當作時刻。系統會在連網時執行，可能比設定時間稍晚。</string>
     <string name="webdav_sync_schedule_off">定時同步已關閉</string>
     <string name="webdav_sync_schedule_every">每 %1$s</string>
     <string name="webdav_sync_schedule_daily_at">每天 %1$s</string>
@@ -1325,4 +1325,7 @@
     <string name="webdav_sync_schedule_hour_label">小時</string>
     <string name="webdav_sync_schedule_minute_label">分鐘</string>
     <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
+    <string name="webdav_sync_section_server">伺服器</string>
+    <string name="webdav_sync_schedule_enable">啟用定時同步</string>
+    <string name="webdav_sync_schedule_description">在背景自動同步：每隔一段時間，或每天固定時刻同步一次。</string>
 </resources>

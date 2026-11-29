@@ -857,9 +857,9 @@
     <string name="webdav_sync_local_info">ローカル: %1$s\nファイル数: %2$d · 前回の同期: %3$s</string>
     <string name="webdav_sync_never">未同期</string>
     <string name="webdav_sync_schedule_title">定期同期</string>
-    <string name="webdav_sync_schedule_interval">一定間隔ごと</string>
-    <string name="webdav_sync_schedule_daily">毎日決まった時刻</string>
-    <string name="webdav_sync_schedule_hint">ネットワーク接続時に実行されます。設定時刻より少し遅れる場合があります。先に上のサーバー情報を入力してください。</string>
+    <string name="webdav_sync_schedule_interval">間隔</string>
+    <string name="webdav_sync_schedule_daily">毎日の時刻</string>
+    <string name="webdav_sync_schedule_hint">「間隔」と「毎日の時刻」は同じ時間・分のドロップダウンを使います。前者は間隔、後者は時刻として扱われます。ネットワーク接続時に実行されるため、少し遅れる場合があります。</string>
     <string name="webdav_sync_schedule_off">定期同期はオフです</string>
     <string name="webdav_sync_schedule_every">%1$s ごと</string>
     <string name="webdav_sync_schedule_daily_at">毎日 %1$s</string>
@@ -869,4 +869,7 @@
     <string name="webdav_sync_schedule_hour_label">時間</string>
     <string name="webdav_sync_schedule_minute_label">分</string>
     <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
+    <string name="webdav_sync_section_server">サーバー</string>
+    <string name="webdav_sync_schedule_enable">定期同期を有効にする</string>
+    <string name="webdav_sync_schedule_description">バックグラウンドで自動同期します：一定間隔ごと、または毎日決まった時刻に 1 回。</string>
 </resources>
