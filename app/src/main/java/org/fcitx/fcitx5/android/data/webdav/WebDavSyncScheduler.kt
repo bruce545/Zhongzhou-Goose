@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+package org.fcitx.fcitx5.android.data.webdav
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
+
+/** Registers (or cancels) the periodic WebDAV sync job. */
+object WebDavSyncScheduler {
+    const val WORK_NAME = "webdav-sync-periodic"
+
+    fun apply(context: Context, schedule: WebDavSchedule) {
+        val manager = WorkManager.getInstance(context.applicationContext)
+        if (!schedule.enabled) {
+            manager.cancelUniqueWork(WORK_NAME)
+            return
+        }
+        val daily = schedule.mode == WebDavSchedule.Mode.DAILY
+        val request = PeriodicWorkRequestBuilder<WebDavSyncWorker>(
+            if (daily) 1L else schedule.normalizedIntervalMinutes.toLong(),
+            if (daily) TimeUnit.DAYS else TimeUnit.MINUTES
+        )
+            .setInitialDelay(
+                if (daily) {
+                    WebDavSchedule.dailyInitialDelayMillis(
+                        System.currentTimeMillis(),
+                        schedule.hour,
+                        schedule.minute,
+                        TimeZone.getDefault()
+                    )
+                } else {
+                    schedule.normalizedIntervalMinutes.toLong() * 60_000L
+                },
+                TimeUnit.MILLISECONDS
+            )
+            .setConstraints(
+                Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            )
+            .build()
+        manager.enqueueUniquePeriodicWork(
+            WORK_NAME,
+            ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+            request
+        )
+    }
+}
