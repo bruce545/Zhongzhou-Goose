@@ -887,4 +887,5 @@
     <string name="webdav_sync_failed_unknown">Error de sincronización (sin detalles)</string>
     <string name="webdav_sync_nothing">Nada que sincronizar</string>
     <string name="webdav_sync_rime_sync">Sincronizando los diccionarios de usuario de Rime…</string>
+    <string name="webdav_sync_nothing_unchanged">Nada que sincronizar (%1$d archivo(s) sin cambios)</string>
 </resources>

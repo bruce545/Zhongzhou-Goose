@@ -140,7 +140,8 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
                             OUT_UPLOADED to outcome.uploaded,
                             OUT_DOWNLOADED to outcome.downloaded,
                             OUT_CONFLICTS to outcome.conflicts.size,
-                            OUT_EMPTY to nothingToDo
+                            OUT_EMPTY to nothingToDo,
+                            OUT_UNCHANGED to outcome.unchanged
                         )
                     )
                 } else {
@@ -239,6 +240,7 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
         const val OUT_FAILED = "failed"
         const val OUT_ERROR = "error"
         const val OUT_EMPTY = "empty"
+        const val OUT_UNCHANGED = "unchanged"
         const val STATE_FILE = "webdav-sync-state.json"
         private const val FOREGROUND_UPDATE_INTERVAL_MS = 400L
         private const val MAX_ERROR_ITEMS = 3
