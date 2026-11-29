@@ -864,7 +864,10 @@
     <string name="webdav_sync_schedule_off">Синхронизация по расписанию выключена</string>
     <string name="webdav_sync_schedule_every">Каждые %1$s</string>
     <string name="webdav_sync_schedule_daily_at">Ежедневно в %1$s</string>
-    <string name="webdav_sync_schedule_time_title">Время ежедневной синхронизации</string>
     <string name="webdav_sync_interval_minutes">%1$d мин</string>
     <string name="webdav_sync_interval_hours">%1$d ч</string>
+    <string name="webdav_sync_schedule_open">Настройки синхронизации по расписанию</string>
+    <string name="webdav_sync_schedule_hour_label">Часы</string>
+    <string name="webdav_sync_schedule_minute_label">Минуты</string>
+    <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
 </resources>

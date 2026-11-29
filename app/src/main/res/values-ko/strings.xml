@@ -865,7 +865,10 @@
     <string name="webdav_sync_schedule_off">예약 동기화가 꺼져 있습니다</string>
     <string name="webdav_sync_schedule_every">%1$s마다</string>
     <string name="webdav_sync_schedule_daily_at">매일 %1$s</string>
-    <string name="webdav_sync_schedule_time_title">매일 동기화할 시각 선택</string>
     <string name="webdav_sync_interval_minutes">%1$d분</string>
     <string name="webdav_sync_interval_hours">%1$d시간</string>
+    <string name="webdav_sync_schedule_open">예약 동기화 설정</string>
+    <string name="webdav_sync_schedule_hour_label">시간</string>
+    <string name="webdav_sync_schedule_minute_label">분</string>
+    <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
 </resources>

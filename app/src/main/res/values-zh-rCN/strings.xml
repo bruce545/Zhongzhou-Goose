@@ -1351,7 +1351,10 @@
     <string name="webdav_sync_schedule_off">定时同步已关闭</string>
     <string name="webdav_sync_schedule_every">每 %1$s</string>
     <string name="webdav_sync_schedule_daily_at">每天 %1$s</string>
-    <string name="webdav_sync_schedule_time_title">选择每天同步时间</string>
     <string name="webdav_sync_interval_minutes">%1$d 分钟</string>
     <string name="webdav_sync_interval_hours">%1$d 小时</string>
+    <string name="webdav_sync_schedule_open">定时同步设定</string>
+    <string name="webdav_sync_schedule_hour_label">小时</string>
+    <string name="webdav_sync_schedule_minute_label">分钟</string>
+    <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
 </resources>

@@ -864,7 +864,10 @@
     <string name="webdav_sync_schedule_off">La sincronización programada está desactivada</string>
     <string name="webdav_sync_schedule_every">Cada %1$s</string>
     <string name="webdav_sync_schedule_daily_at">Diariamente a las %1$s</string>
-    <string name="webdav_sync_schedule_time_title">Hora de la sincronización diaria</string>
     <string name="webdav_sync_interval_minutes">%1$d min</string>
     <string name="webdav_sync_interval_hours">%1$d h</string>
+    <string name="webdav_sync_schedule_open">Ajustes de sincronización programada</string>
+    <string name="webdav_sync_schedule_hour_label">Horas</string>
+    <string name="webdav_sync_schedule_minute_label">Minutos</string>
+    <string name="webdav_sync_interval_hours_minutes">%1$s %2$s</string>
 </resources>

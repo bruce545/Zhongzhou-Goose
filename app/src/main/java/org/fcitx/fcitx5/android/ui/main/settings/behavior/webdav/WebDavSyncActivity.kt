@@ -1,19 +1,12 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.ui.main.settings.behavior.webdav
 
-import android.app.TimePickerDialog
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
-import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
-import androidx.appcompat.widget.SwitchCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar as Toolbar
 import com.google.android.material.button.MaterialButton
@@ -22,7 +15,6 @@ import com.google.android.material.textfield.TextInputLayout
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,7 +22,6 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.DirectRimeConfig
 import org.fcitx.fcitx5.android.data.webdav.WebDavClient
 import org.fcitx.fcitx5.android.data.webdav.WebDavConfig
-import org.fcitx.fcitx5.android.data.webdav.WebDavSchedule
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncEngine
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncPreferences
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncScheduler
@@ -40,7 +31,7 @@ import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
 
 /**
  * Settings page for mirroring the Rime `sync` directory with a WebDAV collection
- * (Nutstore, Nextcloud, Synology, ...), either manually or on a schedule.
+ * (Nutstore, Nextcloud, Synology, ...). Scheduling lives on [WebDavScheduleActivity].
  */
 class WebDavSyncActivity : SettingsUiActivity() {
     private lateinit var baseUrlField: TextInputEditText
@@ -52,26 +43,13 @@ class WebDavSyncActivity : SettingsUiActivity() {
     private lateinit var status: OperationStatusView
     private lateinit var localInfo: TextView
 
-    private lateinit var scheduleSwitch: SwitchCompat
-    private lateinit var intervalRadio: RadioButton
-    private lateinit var dailyRadio: RadioButton
-    private lateinit var intervalSpinner: Spinner
-    private lateinit var dailyTimeButton: MaterialButton
-    private lateinit var scheduleInfo: TextView
-    private var selectedHour = WebDavSchedule.DEFAULT_HOUR
-    private var selectedMinute = 0
-    private var rendering = false
-
     private val preferences by lazy { WebDavSyncPreferences(this) }
     private var busy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
-        rendering = true
         preferences.load()?.let(::render)
-        renderSchedule(preferences.loadSchedule())
-        rendering = false
         updateLocalInfo()
     }
 
@@ -140,8 +118,6 @@ class WebDavSyncActivity : SettingsUiActivity() {
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         )
 
-        buildScheduleSection(content, padding)
-
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         testButton = MaterialButton(this).apply {
             setText(R.string.webdav_sync_test)
@@ -155,6 +131,16 @@ class WebDavSyncActivity : SettingsUiActivity() {
         buttons.addView(syncButton, LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding / 2 })
 
+        content.addView(
+            MaterialButton(this).apply {
+                setText(R.string.webdav_sync_schedule_open)
+                setOnClickListener {
+                    startActivity(Intent(this@WebDavSyncActivity, WebDavScheduleActivity::class.java))
+                }
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding / 2 }
+        )
+
         status = OperationStatusView(this)
         content.addView(
             status,
@@ -167,74 +153,6 @@ class WebDavSyncActivity : SettingsUiActivity() {
         root.addView(ScrollView(this).apply { addView(content) })
         setContentView(root)
         setSupportActionBar(toolbar)
-    }
-
-    private fun buildScheduleSection(parent: LinearLayout, padding: Int) {
-        scheduleSwitch = SwitchCompat(this).apply {
-            setText(R.string.webdav_sync_schedule_title)
-            setOnCheckedChangeListener { _, _ -> onScheduleChanged() }
-        }
-        parent.addView(
-            scheduleSwitch,
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding }
-        )
-
-        val modes = RadioGroup(this).apply {
-            orientation = RadioGroup.HORIZONTAL
-            setOnCheckedChangeListener { _, _ -> onScheduleChanged() }
-        }
-        intervalRadio = RadioButton(this).apply {
-            id = View.generateViewId()
-            setText(R.string.webdav_sync_schedule_interval)
-        }
-        dailyRadio = RadioButton(this).apply {
-            id = View.generateViewId()
-            setText(R.string.webdav_sync_schedule_daily)
-        }
-        modes.addView(intervalRadio)
-        modes.addView(dailyRadio)
-        parent.addView(modes, LinearLayout.LayoutParams(-1, -2))
-
-        val labels = intervalMinutes().map { minutes ->
-            if (minutes < 60) {
-                getString(R.string.webdav_sync_interval_minutes, minutes)
-            } else {
-                getString(R.string.webdav_sync_interval_hours, minutes / 60)
-            }
-        }
-        intervalSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@WebDavSyncActivity,
-                android.R.layout.simple_spinner_item,
-                labels
-            ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(
-                    parent: AdapterView<*>?,
-                    view: View?,
-                    position: Int,
-                    id: Long
-                ) = onScheduleChanged()
-
-                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-            }
-        }
-        parent.addView(intervalSpinner, LinearLayout.LayoutParams(-1, -2))
-
-        dailyTimeButton = MaterialButton(this).apply {
-            setOnClickListener { pickDailyTime() }
-        }
-        parent.addView(dailyTimeButton, LinearLayout.LayoutParams(-1, -2))
-
-        scheduleInfo = TextView(this).apply {
-            textSize = 12f
-            alpha = 0.7f
-            setText(R.string.webdav_sync_schedule_hint)
-        }
-        parent.addView(
-            scheduleInfo,
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding / 3 }
-        )
     }
 
     private fun addField(
@@ -260,114 +178,6 @@ class WebDavSyncActivity : SettingsUiActivity() {
         usernameField.setText(config.username)
         passwordField.setText(config.password)
     }
-
-    private fun renderSchedule(schedule: WebDavSchedule) {
-        scheduleSwitch.isChecked = schedule.enabled
-        selectedHour = schedule.hour
-        selectedMinute = schedule.minute
-        if (schedule.mode == WebDavSchedule.Mode.DAILY) {
-            dailyRadio.isChecked = true
-        } else {
-            intervalRadio.isChecked = true
-        }
-        val minutes = intervalMinutes()
-        val index = minutes.indexOf(schedule.normalizedIntervalMinutes)
-            .takeIf { it >= 0 } ?: minutes.indexOf(WebDavSchedule.DEFAULT_INTERVAL_MINUTES)
-        intervalSpinner.setSelection(index.coerceAtLeast(0), false)
-        updateDailyTimeButton()
-        updateScheduleControls()
-        updateScheduleInfo()
-    }
-
-    private fun currentSchedule(): WebDavSchedule {
-        val minutes = intervalMinutes()
-        return WebDavSchedule(
-            enabled = scheduleSwitch.isChecked,
-            mode = if (dailyRadio.isChecked) WebDavSchedule.Mode.DAILY else WebDavSchedule.Mode.INTERVAL,
-            intervalMinutes = minutes.getOrElse(intervalSpinner.selectedItemPosition) {
-                WebDavSchedule.DEFAULT_INTERVAL_MINUTES
-            },
-            hour = selectedHour,
-            minute = selectedMinute
-        )
-    }
-
-    private fun onScheduleChanged() {
-        if (rendering) return
-        val schedule = currentSchedule()
-        preferences.saveSchedule(schedule)
-        updateScheduleControls()
-        updateScheduleInfo()
-        applySchedule()
-    }
-
-    /** A schedule without a usable server URL stays stored but is not enqueued. */
-    private fun applySchedule() {
-        val schedule = preferences.loadSchedule()
-        val config = preferences.load()
-        val active = schedule.enabled && config != null && config.isValid()
-        val effective = if (active) schedule else schedule.copy(enabled = false)
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) { WebDavSyncScheduler.apply(applicationContext, effective) }
-        }
-    }
-
-    private fun updateScheduleControls() {
-        val enabled = scheduleSwitch.isChecked
-        intervalRadio.isEnabled = enabled
-        dailyRadio.isEnabled = enabled
-        intervalSpinner.isEnabled = enabled && intervalRadio.isChecked
-        dailyTimeButton.isEnabled = enabled && dailyRadio.isChecked
-    }
-
-    private fun updateScheduleInfo() {
-        val enabled = scheduleSwitch.isChecked
-        scheduleInfo.text = when {
-            !enabled -> getString(R.string.webdav_sync_schedule_off)
-            dailyRadio.isChecked -> getString(
-                R.string.webdav_sync_schedule_daily_at,
-                formatTime(selectedHour, selectedMinute)
-            )
-
-            else -> getString(
-                R.string.webdav_sync_schedule_every,
-                intervalLabel(currentSchedule().normalizedIntervalMinutes)
-            )
-        }
-    }
-
-    private fun pickDailyTime() {
-        TimePickerDialog(
-            this,
-            { _, hourOfDay, minute ->
-                selectedHour = hourOfDay
-                selectedMinute = minute
-                updateDailyTimeButton()
-                onScheduleChanged()
-            },
-            selectedHour,
-            selectedMinute,
-            true
-        ).apply { setTitle(R.string.webdav_sync_schedule_time_title) }.show()
-    }
-
-    private fun updateDailyTimeButton() {
-        dailyTimeButton.text = getString(
-            R.string.webdav_sync_schedule_daily_at,
-            formatTime(selectedHour, selectedMinute)
-        )
-    }
-
-    private fun formatTime(hour: Int, minute: Int): String =
-        String.format(Locale.US, "%02d:%02d", hour, minute)
-
-    private fun intervalLabel(minutes: Int): String = if (minutes < 60) {
-        getString(R.string.webdav_sync_interval_minutes, minutes)
-    } else {
-        getString(R.string.webdav_sync_interval_hours, minutes / 60)
-    }
-
-    private fun intervalMinutes(): List<Int> = INTERVAL_MINUTES
 
     private fun currentConfig(): WebDavConfig = WebDavConfig(
         baseUrl = baseUrlField.text?.toString().orEmpty().trim(),
@@ -485,15 +295,6 @@ class WebDavSyncActivity : SettingsUiActivity() {
         remoteDirField.isEnabled = !value
         usernameField.isEnabled = !value
         passwordField.isEnabled = !value
-        scheduleSwitch.isEnabled = !value
-        if (value) {
-            intervalRadio.isEnabled = false
-            dailyRadio.isEnabled = false
-            intervalSpinner.isEnabled = false
-            dailyTimeButton.isEnabled = false
-        } else {
-            updateScheduleControls()
-        }
     }
 
     private fun updateLocalInfo() {
@@ -526,9 +327,22 @@ class WebDavSyncActivity : SettingsUiActivity() {
     private fun describe(e: Exception): String =
         e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
 
+    /**
+     * A schedule without a usable server URL stays stored but is not enqueued; the server
+     * settings are edited on this page, so the schedule has to be re-evaluated after saving.
+     */
+    private fun applySchedule() {
+        val schedule = preferences.loadSchedule()
+        val config = preferences.load()
+        val active = schedule.enabled && config != null && config.isValid()
+        val effective = if (active) schedule else schedule.copy(enabled = false)
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { WebDavSyncScheduler.apply(applicationContext, effective) }
+        }
+    }
+
     companion object {
         private const val STATE_FILE = "webdav-sync-state.json"
         private const val MAX_DETAILED_FAILURES = 5
-        private val INTERVAL_MINUTES = listOf(30, 60, 120, 240, 360, 720, 1440)
     }
 }
