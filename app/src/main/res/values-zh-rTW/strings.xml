@@ -1341,4 +1341,5 @@
     <string name="webdav_sync_manual_queued">已轉入背景同步，可以離開此頁面</string>
     <string name="webdav_sync_failed_unknown">同步失敗（沒有詳細資訊）</string>
     <string name="webdav_sync_nothing">沒有需要同步的內容</string>
+    <string name="webdav_sync_rime_sync">正在同步 Rime 使用者詞典…</string>
 </resources>

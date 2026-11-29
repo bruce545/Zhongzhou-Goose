@@ -1378,4 +1378,5 @@
     <string name="webdav_sync_manual_queued">Started in the background, you can leave this page</string>
     <string name="webdav_sync_failed_unknown">Sync failed (no details)</string>
     <string name="webdav_sync_nothing">Nothing to sync</string>
+    <string name="webdav_sync_rime_sync">Syncing Rime user dictionaries…</string>
 </resources>

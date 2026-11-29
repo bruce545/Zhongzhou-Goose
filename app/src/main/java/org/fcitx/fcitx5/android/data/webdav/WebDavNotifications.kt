@@ -52,6 +52,21 @@ object WebDavNotifications {
         return builder.build()
     }
 
+    /** Indeterminate progress for a preparation phase (e.g. the Rime dictionary sync). */
+    fun phase(context: Context, text: String): Notification {
+        ensureChannel(context)
+        return NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setContentTitle(context.getString(R.string.webdav_notify_progress_title))
+            .setContentText(text)
+            .setContentIntent(openPage(context))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setProgress(0, 0, true)
+            .build()
+    }
+
     fun showResult(context: Context, title: String, text: String) {
         ensureChannel(context)
         runCatching {

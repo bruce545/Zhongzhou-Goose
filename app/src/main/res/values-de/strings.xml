@@ -882,4 +882,5 @@
     <string name="webdav_sync_manual_queued">Im Hintergrund gestartet, diese Seite kann verlassen werden</string>
     <string name="webdav_sync_failed_unknown">Synchronisierung fehlgeschlagen (keine Details)</string>
     <string name="webdav_sync_nothing">Nichts zu synchronisieren</string>
+    <string name="webdav_sync_rime_sync">Rime-Benutzerwörterbücher werden synchronisiert…</string>
 </resources>

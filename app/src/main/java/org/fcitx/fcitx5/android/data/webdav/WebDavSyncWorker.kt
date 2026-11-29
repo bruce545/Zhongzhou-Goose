@@ -57,6 +57,14 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
             val schedule = preferences.loadSchedule()
             if (!schedule.enabled && !manual) return@coroutineScope Result.success()
 
+            // Ask the engine to write its user dictionaries into rime/user/sync first, so the
+            // mirror has content even on a device that never ran the engine's own sync.
+            if (manual) runCatching { setForeground(rimeForegroundInfo()) }
+            runCatching { setProgress(workDataOf(PROGRESS_PHASE to PHASE_RIME)) }
+            WebDavRimeSync.syncUserData(context)
+            runCatching { setProgress(workDataOf(PROGRESS_PHASE to PHASE_MIRROR)) }
+            if (manual) runCatching { setForeground(foregroundInfo(0, 0, "")) }
+
             val syncDir = runCatching {
                 val rime = DirectRimeConfig(context).apply { load() }
                 File(rime.user, "sync")
@@ -176,9 +184,19 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
         return Result.failure(workDataOf(OUT_ERROR to message))
     }
 
-    private fun foregroundInfo(done: Int, total: Int, item: String): ForegroundInfo {
-        val notification = WebDavNotifications.progress(applicationContext, done, total, item)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    private fun foregroundInfo(done: Int, total: Int, item: String): ForegroundInfo =
+        wrapForeground(WebDavNotifications.progress(applicationContext, done, total, item))
+
+    private fun rimeForegroundInfo(): ForegroundInfo =
+        wrapForeground(
+            WebDavNotifications.phase(
+                applicationContext,
+                applicationContext.getString(R.string.webdav_sync_rime_sync)
+            )
+        )
+
+    private fun wrapForeground(notification: android.app.Notification): ForegroundInfo =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(
                 WebDavNotifications.PROGRESS_NOTIFICATION_ID,
                 notification,
@@ -187,7 +205,6 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
         } else {
             ForegroundInfo(WebDavNotifications.PROGRESS_NOTIFICATION_ID, notification)
         }
-    }
 
     /** After a run the periodic job is due again one period later. */
     private fun refreshNextSync(preferences: WebDavSyncPreferences) {
@@ -213,6 +230,9 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
         const val PROGRESS_DONE = "done"
         const val PROGRESS_TOTAL = "total"
         const val PROGRESS_ITEM = "item"
+        const val PROGRESS_PHASE = "phase"
+        const val PHASE_RIME = "rime"
+        const val PHASE_MIRROR = "mirror"
         const val OUT_UPLOADED = "uploaded"
         const val OUT_DOWNLOADED = "downloaded"
         const val OUT_CONFLICTS = "conflicts"
