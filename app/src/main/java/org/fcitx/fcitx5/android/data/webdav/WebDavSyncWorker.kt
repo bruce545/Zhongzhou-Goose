@@ -12,6 +12,9 @@ import androidx.work.workDataOf
 import java.io.File
 import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.DirectRimeConfig
 import timber.log.Timber
@@ -31,93 +34,124 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
         val preferences = WebDavSyncPreferences(applicationContext)
         val manual = inputData.getBoolean(MANUAL, false)
         return try {
-            if (manual) runCatching { setForeground(foregroundInfo(0, 0, "")) }
+            if (manual) {
+                runCatching { setForeground(foregroundInfo(0, 0, "")) }
+            }
             runSync(preferences, manual)
         } finally {
             refreshNextSync(preferences)
         }
     }
 
-    private suspend fun runSync(preferences: WebDavSyncPreferences, manual: Boolean): Result {
-        val context = applicationContext
-        val config = preferences.load()
-        if (config == null || !config.isValid()) {
-            return reportSkip(manual, context.getString(R.string.webdav_sync_invalid_url))
-        }
-        val schedule = preferences.loadSchedule()
-        if (!schedule.enabled && !manual) return Result.success()
-
-        val syncDir = runCatching {
-            val rime = DirectRimeConfig(context).apply { load() }
-            File(rime.user, "sync")
-        }.getOrNull()
-        if (syncDir == null || !syncDir.isDirectory) {
-            return reportSkip(manual, context.getString(R.string.webdav_sync_no_local_dir))
-        }
-        if (syncDir.walkTopDown().none { it.isFile }) {
-            return reportSkip(manual, context.getString(R.string.webdav_sync_empty_local))
-        }
-
-        return try {
-            val engine = WebDavSyncEngine(
-                config = config,
-                localDir = syncDir,
-                stateStore = WebDavSyncStateStore(File(context.filesDir, STATE_FILE))
-            )
-            val outcome = engine.run { done, total, path ->
-                onProgress(manual, done, total, path)
+    private suspend fun runSync(preferences: WebDavSyncPreferences, manual: Boolean): Result =
+        coroutineScope {
+            val context = applicationContext
+            val config = preferences.load()
+            if (config == null || !config.isValid()) {
+                return@coroutineScope reportSkip(manual, context.getString(R.string.webdav_sync_invalid_url))
             }
-            preferences.lastSyncAt = System.currentTimeMillis()
-            val resultText = context.getString(
-                R.string.webdav_notify_result_text,
-                outcome.uploaded,
-                outcome.downloaded
-            )
-            if (manual || preferences.notifyOnResult) {
-                WebDavNotifications.showResult(
-                    context,
-                    context.getString(R.string.webdav_notify_result_title),
-                    resultText
+            val schedule = preferences.loadSchedule()
+            if (!schedule.enabled && !manual) return@coroutineScope Result.success()
+
+            val syncDir = runCatching {
+                val rime = DirectRimeConfig(context).apply { load() }
+                File(rime.user, "sync")
+            }.getOrNull()
+            if (syncDir == null || !syncDir.isDirectory) {
+                return@coroutineScope reportSkip(manual, context.getString(R.string.webdav_sync_no_local_dir))
+            }
+            if (syncDir.walkTopDown().none { it.isFile }) {
+                return@coroutineScope reportSkip(manual, context.getString(R.string.webdav_sync_empty_local))
+            }
+
+            // The engine reports progress from a plain callback; the channel serialises the
+            // WorkManager calls (which are suspending) onto this coroutine.
+            val progress = Channel<Progress>(Channel.CONFLATED)
+            val pump = launch {
+                for (event in progress) {
+                    runCatching {
+                        setProgress(
+                            workDataOf(
+                                PROGRESS_DONE to event.done,
+                                PROGRESS_TOTAL to event.total,
+                                PROGRESS_ITEM to event.path
+                            )
+                        )
+                    }
+                    if (!manual) continue
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastForegroundUpdate < FOREGROUND_UPDATE_INTERVAL_MS && event.done < event.total) {
+                        continue
+                    }
+                    lastForegroundUpdate = now
+                    runCatching { setForeground(foregroundInfo(event.done, event.total, event.path)) }
+                }
+            }
+
+            try {
+                val engine = WebDavSyncEngine(
+                    config = config,
+                    localDir = syncDir,
+                    stateStore = WebDavSyncStateStore(File(context.filesDir, STATE_FILE))
                 )
-            }
-            Timber.d("WebDAV sync: %d uploaded, %d downloaded, %d conflicts, %d failures",
-                outcome.uploaded, outcome.downloaded, outcome.conflicts.size, outcome.failures.size)
-            if (outcome.failures.isEmpty()) {
-                Result.success(
-                    workDataOf(
-                        OUT_UPLOADED to outcome.uploaded,
-                        OUT_DOWNLOADED to outcome.downloaded,
-                        OUT_CONFLICTS to outcome.conflicts.size
+                val outcome = engine.run { done, total, path ->
+                    progress.trySend(Progress(done, total, path))
+                }
+                preferences.lastSyncAt = System.currentTimeMillis()
+                Timber.d(
+                    "WebDAV sync: %d uploaded, %d downloaded, %d conflicts, %d failures",
+                    outcome.uploaded, outcome.downloaded, outcome.conflicts.size, outcome.failures.size
+                )
+                if (manual || preferences.notifyOnResult) {
+                    WebDavNotifications.showResult(
+                        context,
+                        context.getString(R.string.webdav_notify_result_title),
+                        context.getString(
+                            R.string.webdav_notify_result_text,
+                            outcome.uploaded,
+                            outcome.downloaded
+                        )
                     )
-                )
-            } else {
-                Result.failure(
-                    workDataOf(
-                        OUT_UPLOADED to outcome.uploaded,
-                        OUT_DOWNLOADED to outcome.downloaded,
-                        OUT_CONFLICTS to outcome.conflicts.size,
-                        OUT_FAILED to outcome.failures.size,
-                        OUT_ERROR to outcome.failures.take(MAX_ERROR_ITEMS).joinToString("\n")
+                }
+                if (outcome.failures.isEmpty()) {
+                    Result.success(
+                        workDataOf(
+                            OUT_UPLOADED to outcome.uploaded,
+                            OUT_DOWNLOADED to outcome.downloaded,
+                            OUT_CONFLICTS to outcome.conflicts.size
+                        )
                     )
-                )
+                } else {
+                    Result.failure(
+                        workDataOf(
+                            OUT_UPLOADED to outcome.uploaded,
+                            OUT_DOWNLOADED to outcome.downloaded,
+                            OUT_CONFLICTS to outcome.conflicts.size,
+                            OUT_FAILED to outcome.failures.size,
+                            OUT_ERROR to outcome.failures.take(MAX_ERROR_ITEMS).joinToString("\n")
+                        )
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "WebDAV sync failed")
+                val message = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+                if (manual || preferences.notifyOnResult) {
+                    WebDavNotifications.showResult(
+                        context,
+                        context.getString(R.string.webdav_notify_failed_title),
+                        message
+                    )
+                }
+                Result.failure(workDataOf(OUT_ERROR to message))
+            } finally {
+                progress.close()
+                pump.join()
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "WebDAV sync failed")
-            val message = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
-            if (manual || preferences.notifyOnResult) {
-                WebDavNotifications.showResult(
-                    context,
-                    context.getString(R.string.webdav_notify_failed_title),
-                    message
-                )
-            }
-            Result.failure(workDataOf(OUT_ERROR to message))
         }
-    }
 
-    private suspend fun reportSkip(manual: Boolean, message: String): Result {
+    private fun reportSkip(manual: Boolean, message: String): Result {
         if (!manual) return Result.success()
         WebDavNotifications.showResult(
             applicationContext,
@@ -125,17 +159,6 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
             message
         )
         return Result.failure(workDataOf(OUT_ERROR to message))
-    }
-
-    private suspend fun onProgress(manual: Boolean, done: Int, total: Int, item: String) {
-        runCatching {
-            setProgress(workDataOf(PROGRESS_DONE to done, PROGRESS_TOTAL to total, PROGRESS_ITEM to item))
-        }
-        if (!manual) return
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastForegroundUpdate < FOREGROUND_UPDATE_INTERVAL_MS && done < total) return
-        lastForegroundUpdate = now
-        runCatching { setForeground(foregroundInfo(done, total, item)) }
     }
 
     private fun foregroundInfo(done: Int, total: Int, item: String): ForegroundInfo {
@@ -167,6 +190,8 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
             now + schedule.normalizedIntervalMinutes.toLong() * 60_000L
         }
     }
+
+    private data class Progress(val done: Int, val total: Int, val path: String)
 
     companion object {
         const val MANUAL = "manual"
