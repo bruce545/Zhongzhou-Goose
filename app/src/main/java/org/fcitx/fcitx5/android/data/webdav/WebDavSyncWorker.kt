@@ -48,7 +48,11 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
             val context = applicationContext
             val config = preferences.load()
             if (config == null || !config.isValid()) {
-                return@coroutineScope reportSkip(manual, context.getString(R.string.webdav_sync_invalid_url))
+                return@coroutineScope reportFailure(
+                    preferences,
+                    manual,
+                    context.getString(R.string.webdav_sync_invalid_url)
+                )
             }
             val schedule = preferences.loadSchedule()
             if (!schedule.enabled && !manual) return@coroutineScope Result.success()
