@@ -876,4 +876,14 @@
     <string name="webdav_sync_schedule_description">백그라운드에서 자동으로 동기화합니다: 일정 간격마다 또는 매일 지정한 시각에 한 번.</string>
     <string name="webdav_sync_next_sync">다음 동기화: %1$s</string>
     <string name="webdav_sync_next_sync_pending">다음 동기화: 시스템 실행 대기 중</string>
+    <string name="webdav_notify_channel">WebDAV 동기화</string>
+    <string name="webdav_notify_channel_description">백그라운드 동기화 진행 상황 및 결과</string>
+    <string name="webdav_notify_progress_title">WebDAV 동기화 중</string>
+    <string name="webdav_notify_progress_text">%1$d/%2$d · %3$s</string>
+    <string name="webdav_notify_result_title">WebDAV 동기화 완료</string>
+    <string name="webdav_notify_result_text">업로드 %1$d, 다운로드 %2$d</string>
+    <string name="webdav_notify_failed_title">WebDAV 동기화 실패</string>
+    <string name="webdav_notify_switch">완료 시 알림</string>
+    <string name="webdav_sync_manual_queued">백그라운드에서 시작되었습니다. 이 화면을 나가도 계속됩니다</string>
+    <string name="webdav_sync_failed_unknown">동기화 실패(세부 정보 없음)</string>
 </resources>

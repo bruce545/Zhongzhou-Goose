@@ -1330,4 +1330,14 @@
     <string name="webdav_sync_schedule_description">在背景自動同步：每隔一段時間，或每天固定時刻同步一次。</string>
     <string name="webdav_sync_next_sync">預計下次同步：%1$s</string>
     <string name="webdav_sync_next_sync_pending">預計下次同步：等待系統排程</string>
+    <string name="webdav_notify_channel">WebDAV 同步</string>
+    <string name="webdav_notify_channel_description">背景同步的進度與結果</string>
+    <string name="webdav_notify_progress_title">正在同步 WebDAV</string>
+    <string name="webdav_notify_progress_text">%1$d/%2$d · %3$s</string>
+    <string name="webdav_notify_result_title">WebDAV 同步完成</string>
+    <string name="webdav_notify_result_text">上傳 %1$d，下載 %2$d</string>
+    <string name="webdav_notify_failed_title">WebDAV 同步失敗</string>
+    <string name="webdav_notify_switch">完成後通知</string>
+    <string name="webdav_sync_manual_queued">已轉入背景同步，可以離開此頁面</string>
+    <string name="webdav_sync_failed_unknown">同步失敗（沒有詳細資訊）</string>
 </resources>

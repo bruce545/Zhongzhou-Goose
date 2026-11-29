@@ -1367,4 +1367,14 @@
     <string name="webdav_sync_schedule_description">Sync automatically in the background: every few hours, or once a day at a fixed time.</string>
     <string name="webdav_sync_next_sync">Next sync: %1$s</string>
     <string name="webdav_sync_next_sync_pending">Next sync: waiting for the system to run it</string>
+    <string name="webdav_notify_channel">WebDAV sync</string>
+    <string name="webdav_notify_channel_description">Background sync progress and results</string>
+    <string name="webdav_notify_progress_title">Syncing WebDAV</string>
+    <string name="webdav_notify_progress_text">%1$d/%2$d · %3$s</string>
+    <string name="webdav_notify_result_title">WebDAV sync finished</string>
+    <string name="webdav_notify_result_text">%1$d uploaded, %2$d downloaded</string>
+    <string name="webdav_notify_failed_title">WebDAV sync failed</string>
+    <string name="webdav_notify_switch">Notify when finished</string>
+    <string name="webdav_sync_manual_queued">Started in the background, you can leave this page</string>
+    <string name="webdav_sync_failed_unknown">Sync failed (no details)</string>
 </resources>

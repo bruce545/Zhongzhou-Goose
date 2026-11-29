@@ -875,4 +875,14 @@
     <string name="webdav_sync_schedule_description">Автоматическая синхронизация в фоне: каждые несколько часов или раз в день в заданное время.</string>
     <string name="webdav_sync_next_sync">Следующая синхронизация: %1$s</string>
     <string name="webdav_sync_next_sync_pending">Следующая синхронизация: ожидание системы</string>
+    <string name="webdav_notify_channel">Синхронизация WebDAV</string>
+    <string name="webdav_notify_channel_description">Ход и результаты фоновой синхронизации</string>
+    <string name="webdav_notify_progress_title">Синхронизация WebDAV</string>
+    <string name="webdav_notify_progress_text">%1$d/%2$d · %3$s</string>
+    <string name="webdav_notify_result_title">Синхронизация WebDAV завершена</string>
+    <string name="webdav_notify_result_text">Загружено %1$d, скачано %2$d</string>
+    <string name="webdav_notify_failed_title">Ошибка синхронизации WebDAV</string>
+    <string name="webdav_notify_switch">Уведомлять по завершении</string>
+    <string name="webdav_sync_manual_queued">Запущено в фоне, страницу можно закрыть</string>
+    <string name="webdav_sync_failed_unknown">Ошибка синхронизации (без подробностей)</string>
 </resources>

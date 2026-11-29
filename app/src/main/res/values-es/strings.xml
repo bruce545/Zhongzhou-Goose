@@ -875,4 +875,14 @@
     <string name="webdav_sync_schedule_description">Sincroniza automáticamente en segundo plano: cada cierto intervalo o una vez al día a una hora fija.</string>
     <string name="webdav_sync_next_sync">Próxima sincronización: %1$s</string>
     <string name="webdav_sync_next_sync_pending">Próxima sincronización: esperando al sistema</string>
+    <string name="webdav_notify_channel">Sincronización WebDAV</string>
+    <string name="webdav_notify_channel_description">Progreso y resultados de la sincronización en segundo plano</string>
+    <string name="webdav_notify_progress_title">Sincronizando WebDAV</string>
+    <string name="webdav_notify_progress_text">%1$d/%2$d · %3$s</string>
+    <string name="webdav_notify_result_title">Sincronización WebDAV completada</string>
+    <string name="webdav_notify_result_text">%1$d subidos, %2$d descargados</string>
+    <string name="webdav_notify_failed_title">Error de sincronización WebDAV</string>
+    <string name="webdav_notify_switch">Notificar al terminar</string>
+    <string name="webdav_sync_manual_queued">Iniciado en segundo plano, puedes salir de esta página</string>
+    <string name="webdav_sync_failed_unknown">Error de sincronización (sin detalles)</string>
 </resources>

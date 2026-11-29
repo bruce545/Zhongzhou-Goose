@@ -61,6 +61,13 @@ class WebDavSyncPreferences(context: Context) {
             prefs.edit().putLong(KEY_LAST_SYNC, value).apply()
         }
 
+    /** Whether a finished background run posts a result notification. */
+    var notifyOnResult: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_RESULT, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_NOTIFY_RESULT, value).apply()
+        }
+
     /** Estimated time of the next background run, `0` when no schedule is queued. */
     var nextSyncAt: Long
         get() = prefs.getLong(KEY_NEXT_SYNC, 0L)
@@ -81,5 +88,6 @@ class WebDavSyncPreferences(context: Context) {
         private const val KEY_SCHEDULE_HOUR = "schedule_hour"
         private const val KEY_SCHEDULE_MINUTE = "schedule_minute"
         private const val KEY_NEXT_SYNC = "next_sync_at"
+        private const val KEY_NOTIFY_RESULT = "notify_on_result"
     }
 }

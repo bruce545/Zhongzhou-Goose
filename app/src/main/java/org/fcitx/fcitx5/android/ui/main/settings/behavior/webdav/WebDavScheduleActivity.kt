@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.ui.main.settings.behavior.webdav
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -8,6 +11,8 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar as Toolbar
 import com.google.android.material.button.MaterialButton
@@ -32,6 +37,7 @@ import org.fcitx.fcitx5.android.utils.settingsColor
  */
 class WebDavScheduleActivity : SettingsUiActivity() {
     private lateinit var enabledSwitch: MaterialSwitch
+    private lateinit var notifySwitch: MaterialSwitch
     private lateinit var modeGroup: MaterialButtonToggleGroup
     private lateinit var hourInput: MaterialAutoCompleteTextView
     private lateinit var minuteInput: MaterialAutoCompleteTextView
@@ -40,6 +46,9 @@ class WebDavScheduleActivity : SettingsUiActivity() {
 
     private val preferences by lazy { WebDavSyncPreferences(this) }
     private var rendering = false
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private var selectedHour = WebDavSchedule.DEFAULT_HOUR
     private var selectedMinute = 0
 
@@ -92,6 +101,20 @@ class WebDavScheduleActivity : SettingsUiActivity() {
             setOnCheckedChangeListener { _, _ -> onChanged() }
         }
         card.addView(enabledSwitch, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+
+        notifySwitch = MaterialSwitch(this).apply {
+            setText(R.string.webdav_notify_switch)
+            textSize = 14f
+            minHeight = dp(48)
+            setOnCheckedChangeListener { _, checked ->
+                if (rendering) return@setOnCheckedChangeListener
+                preferences.notifyOnResult = checked
+                if (checked && needsNotificationPermission()) {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+        card.addView(notifySwitch, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
 
         modeGroup = MaterialButtonToggleGroup(this).apply {
             isSingleSelection = true
@@ -196,6 +219,7 @@ class WebDavScheduleActivity : SettingsUiActivity() {
     private fun render(schedule: WebDavSchedule) {
         rendering = true
         enabledSwitch.isChecked = schedule.enabled
+        notifySwitch.isChecked = preferences.notifyOnResult
         val daily = schedule.mode == WebDavSchedule.Mode.DAILY
         modeGroup.check(if (daily) modeGroup.getChildAt(1).id else modeGroup.getChildAt(0).id)
         selectedHour = if (daily) schedule.hour else schedule.normalizedIntervalMinutes / 60
@@ -256,6 +280,13 @@ class WebDavScheduleActivity : SettingsUiActivity() {
             updateSummary()
         }
     }
+
+    private fun needsNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
 
     private fun sectionTitle(res: Int): TextView = TextView(this).apply {
         setText(res)
