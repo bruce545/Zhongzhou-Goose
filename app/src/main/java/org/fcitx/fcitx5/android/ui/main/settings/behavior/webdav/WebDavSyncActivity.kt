@@ -157,7 +157,7 @@ class WebDavSyncActivity : SettingsUiActivity() {
         scheduleCard.addView(sectionTitle(R.string.webdav_sync_schedule_title))
         scheduleSummary = TextView(this).apply {
             textSize = 16f
-            setTextColor(settingsColor(com.google.android.material.R.attr.colorPrimary))
+            setTextColor(settingsColor(androidx.appcompat.R.attr.colorPrimary))
         }
         scheduleCard.addView(
             scheduleSummary,
