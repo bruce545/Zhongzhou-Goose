@@ -6,6 +6,7 @@ package org.fcitx.fcitx5.android.utils
 
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import java.util.Locale
 
@@ -35,6 +36,21 @@ object Locales {
         @Suppress("DEPRECATION")
         configuration.setLayoutDirection(uiLocale)
         return base.createConfigurationContext(configuration)
+    }
+
+    /** 把给定资源配置就地钉成 [uiLocale]，不改动创建 context 的配置对象。 */
+    fun pinSimplifiedChinese(base: Context, resources: Resources) {
+        val configuration = Configuration(base.resources.configuration)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            configuration.setLocales(android.os.LocaleList(uiLocale))
+        } else {
+            @Suppress("DEPRECATION")
+            configuration.locale = uiLocale
+        }
+        @Suppress("DEPRECATION")
+        configuration.setLayoutDirection(uiLocale)
+        @Suppress("DEPRECATION")
+        resources.updateConfiguration(configuration, resources.displayMetrics)
     }
 
     /** 取配置里的语言列表；API 24 以下退回单值 locale。 */

@@ -53,9 +53,11 @@ class FcitxApplication : Application(), androidx.work.Configuration.Provider {
         // packaged JNI bridge and copies the explicitly passed read-only descriptor into its own
         // sealed memfd; normal preferences, recovery and data initialization must not run there.
         engineProbeProcess = RimeEngineProbeService.isProbeProcess(base)
-        // 界面语言固定为简体中文：在进程级 context 上钉死 locale，所有 Activity、Service、
-        // 恢复流程与对话框从 resources 取到的都是 zh-CN，与系统语言设置无关。
-        super.attachBaseContext(Locales.withSimplifiedChinese(base))
+        // 界面语言固定为简体中文：把 Application 自身的资源配置钉成 zh-CN，所有 Activity、
+        // Service、恢复流程与对话框从 resources 取到的都是简体中文，与系统语言设置无关。
+        // 这里不替换 base context，Direct Boot 的存储包装语义保持不变。
+        super.attachBaseContext(base)
+        Locales.pinSimplifiedChinese(base, resources)
         if (engineProbeProcess) return
         restoreProcess = org.fcitx.fcitx5.android.data.UserDataRestoreRuntime.isRestoreProcess(base)
         if (!restoreProcess) try {
@@ -244,12 +246,13 @@ class FcitxApplication : Application(), androidx.work.Configuration.Provider {
     override fun onConfigurationChanged(newConfig: Configuration) {
         // 界面对所有系统语言都固定为简体中文，Activity 重建后 base context 已重新钉成 zh-CN。
         // 运行中唯独语言变化不需要再走这里，否则仍在显示的系统语言文案会留下混排；
-        // 传副本让框架把固定后的语言写回自身配置，而不是改写传入的配置对象。
+        // 这里重新钉回简体中文并把副本传回父类，不改写框架传入的配置对象。
         val uiLocaleChanged = Locales.configurationLocales(newConfig) !=
             Locales.configurationLocales(resources.configuration)
         if (uiLocaleChanged) {
+            Locales.pinSimplifiedChinese(baseContext, resources)
             @Suppress("DEPRECATION")
-            Configuration(resources.configuration).let { super.onConfigurationChanged(it) }
+            super.onConfigurationChanged(resources.configuration)
             return
         }
         super.onConfigurationChanged(newConfig)

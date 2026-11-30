@@ -84,8 +84,10 @@ abstract class SettingsUiActivity : AppCompatActivity() {
             SettingsUiPreferences.MODE_DARK -> AppCompatDelegate.MODE_NIGHT_YES
             else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         }
-        // 设置界面的语言同样固定为简体中文，与 FcitxApplication 的附件上下文保持一致。
-        super.attachBaseContext(Locales.withSimplifiedChinese(storageContext))
+        // 设置界面的语言同样固定为简体中文，与 Application 保持一致；只更新资源配置，
+        // 不替换 base context。
+        super.attachBaseContext(storageContext)
+        Locales.pinSimplifiedChinese(storageContext, resources)
     }
 
     @OptIn(PredictiveBackControl::class)
