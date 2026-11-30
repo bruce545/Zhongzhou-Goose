@@ -323,6 +323,11 @@ object SettingsSearchIndex {
             activityClass = org.fcitx.fcitx5.android.ui.main.settings.im.RimeEngineManagerActivity::class.java
         ),
         SettingsSearchEntry(
+            R.string.webdav_sync_title, P_ENGINE,
+            listOf("webdav", "同步", "sync", "坚果云", "nutstore", "nextcloud", "备份", "backup"),
+            activityClass = org.fcitx.fcitx5.android.ui.main.settings.behavior.webdav.WebDavSyncActivity::class.java
+        ),
+        SettingsSearchEntry(
             R.string.rime_input_types, P_RIME,
             listOf("input types", "输入类型", "双拼", "自然码", "小鹤", "输入方案", "prisms"),
             route = SettingsRoute.MultiSelect(

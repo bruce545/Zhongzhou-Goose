@@ -17,6 +17,7 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.ui.main.modified.MySwitchPreference
 import org.fcitx.fcitx5.android.ui.main.settings.FcitxPreferenceFragment
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.webdav.WebDavSyncActivity
 import org.fcitx.fcitx5.android.utils.lazyRoute
 
 class InputMethodConfigFragment : FcitxPreferenceFragment() {
@@ -55,7 +56,7 @@ class InputMethodConfigFragment : FcitxPreferenceFragment() {
     /**
      * 「中州韵」页由引擎的 `desc` 树生成，密码框开关在引擎配置项之后追加。
      * 「输入类型」已迁到「启用的输入方案」页，按方案逐个调整；这里只保留仅对 Rime 生效的
-     * 「密码框是否交给 Rime」开关。
+     * 「密码框是否交给 Rime」开关，以及 WebDAV 同步入口。
      */
     override fun postDecoratePreferenceScreen(screen: PreferenceScreen) {
         if (args.uniqueName != RIME_UNIQUE_NAME) return
@@ -69,6 +70,15 @@ class InputMethodConfigFragment : FcitxPreferenceFragment() {
             isSingleLineTitle = false
         }
         screen.addPreference(switch)
+        screen.addPreference(Preference(requireContext()).apply {
+            key = "webdav_sync"
+            setTitle(R.string.webdav_sync_title)
+            setSummary(R.string.webdav_sync_summary)
+            isIconSpaceReserved = false
+            isSingleLineTitle = false
+            widgetLayoutResource = R.layout.preference_settings_navigation
+            intent = Intent(context, WebDavSyncActivity::class.java)
+        })
     }
 
     companion object {
