@@ -4,10 +4,49 @@
  */
 package org.fcitx.fcitx5.android.utils
 
+import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import java.util.Locale
 
 object Locales {
+
+    /**
+     * 应用内界面唯一使用的语言：简体中文。
+     *
+     * 中州鹅界面只提供简体中文（`values-zh-rCN` 与 `values-zh` 的简体文案、其余语言的
+     * 字符串资源已移除），因此不再跟随系统语言，也不在应用内提供语言切换入口。
+     */
+    val uiLocale: Locale = Locale.SIMPLIFIED_CHINESE
+
+    /**
+     * 返回把系统配置的 locale 覆盖为 [uiLocale] 的 context，供 Application 在
+     * `attachBaseContext` 中固定界面语言。覆盖后的 context 会随系统语言变化重建，
+     * 但结果始终是简体中文。
+     */
+    fun withSimplifiedChinese(base: Context): Context {
+        val configuration = Configuration(base.resources.configuration)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            configuration.setLocales(android.os.LocaleList(uiLocale))
+        } else {
+            @Suppress("DEPRECATION")
+            configuration.locale = uiLocale
+        }
+        @Suppress("DEPRECATION")
+        configuration.setLayoutDirection(uiLocale)
+        return base.createConfigurationContext(configuration)
+    }
+
+    /** 取配置里的语言列表；API 24 以下退回单值 locale。 */
+    fun configurationLocales(configuration: Configuration): List<String> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val list = configuration.locales
+            (0 until list.size()).map { list[it].toLanguageTag() }
+        } else {
+            @Suppress("DEPRECATION")
+            listOf(configuration.locale.toLanguageTag())
+        }
+    }
 
     lateinit var fcitxLocale: String
         private set

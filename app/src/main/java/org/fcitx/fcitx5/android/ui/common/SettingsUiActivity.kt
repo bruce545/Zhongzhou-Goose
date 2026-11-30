@@ -35,6 +35,7 @@ import org.fcitx.fcitx5.android.data.prefs.SettingsUiMotionPreferences
 import org.fcitx.fcitx5.android.data.theme.SettingsKeyboardColors
 import org.fcitx.fcitx5.android.ui.main.keyboardtest.KeyboardTestDialog
 import org.fcitx.fcitx5.android.ui.main.keyboardtest.KeyboardTestMenu
+import org.fcitx.fcitx5.android.utils.Locales
 import org.fcitx.fcitx5.android.utils.settingsColor
 
 /** Shared Material theme for app pages, floating editors and transparent selection hosts. */
@@ -83,7 +84,8 @@ abstract class SettingsUiActivity : AppCompatActivity() {
             SettingsUiPreferences.MODE_DARK -> AppCompatDelegate.MODE_NIGHT_YES
             else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         }
-        super.attachBaseContext(storageContext)
+        // 设置界面的语言同样固定为简体中文，与 FcitxApplication 的附件上下文保持一致。
+        super.attachBaseContext(Locales.withSimplifiedChinese(storageContext))
     }
 
     @OptIn(PredictiveBackControl::class)
