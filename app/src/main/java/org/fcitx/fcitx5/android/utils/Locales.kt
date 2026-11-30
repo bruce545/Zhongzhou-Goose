@@ -21,24 +21,11 @@ object Locales {
     val uiLocale: Locale = Locale.SIMPLIFIED_CHINESE
 
     /**
-     * 返回把系统配置的 locale 覆盖为 [uiLocale] 的 context，供 Application 在
-     * `attachBaseContext` 中固定界面语言。覆盖后的 context 会随系统语言变化重建，
-     * 但结果始终是简体中文。
+     * 把给定资源配置就地钉成 [uiLocale]，不改动创建 context 的配置对象。
+     *
+     * 这里只更新资源配置而不替换 context：替换会生成新的 ContextImpl，使 Direct Boot
+     * 的存储包装、测试注入的 base context 等既有语义失效。
      */
-    fun withSimplifiedChinese(base: Context): Context {
-        val configuration = Configuration(base.resources.configuration)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            configuration.setLocales(android.os.LocaleList(uiLocale))
-        } else {
-            @Suppress("DEPRECATION")
-            configuration.locale = uiLocale
-        }
-        @Suppress("DEPRECATION")
-        configuration.setLayoutDirection(uiLocale)
-        return base.createConfigurationContext(configuration)
-    }
-
-    /** 把给定资源配置就地钉成 [uiLocale]，不改动创建 context 的配置对象。 */
     fun pinSimplifiedChinese(base: Context, resources: Resources) {
         val configuration = Configuration(base.resources.configuration)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
