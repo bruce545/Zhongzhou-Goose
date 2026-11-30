@@ -242,13 +242,15 @@ class FcitxApplication : Application(), androidx.work.Configuration.Provider {
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
-        // 界面对所有系统语言都固定为简体中文，而 Activity 按包声明会随系统语言重建（已随
-        // attachBaseContext 重新钉成 zh-CN），所以运行中唯独语言变化不需要再走这里，
-        // 否则仍在显示的系统语言文案会留下混排。其它配置变化照常处理。
+        // 界面对所有系统语言都固定为简体中文，Activity 重建后 base context 已重新钉成 zh-CN。
+        // 运行中唯独语言变化不需要再走这里，否则仍在显示的系统语言文案会留下混排；
+        // 传副本让框架把固定后的语言写回自身配置，而不是改写传入的配置对象。
         val uiLocaleChanged = Locales.configurationLocales(newConfig) !=
             Locales.configurationLocales(resources.configuration)
         if (uiLocaleChanged) {
-            super.onConfigurationChanged(resources.configuration); return
+            @Suppress("DEPRECATION")
+            Configuration(resources.configuration).let { super.onConfigurationChanged(it) }
+            return
         }
         super.onConfigurationChanged(newConfig)
         if (restoreProcess || engineProbeProcess) return
