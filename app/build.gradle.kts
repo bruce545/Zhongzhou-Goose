@@ -57,9 +57,12 @@ android {
             proguardFile("proguard-rules.pro")
         }
         debug {
+            // 与正式版共存：debug 包使用独立 applicationId 和名字，可同时安装
+            applicationIdSuffix = ".dev"
             resValue("mipmap", "app_icon", "@mipmap/ic_launcher_debug")
             resValue("mipmap", "app_icon_round", "@mipmap/ic_launcher_round_debug")
-            resValue("string", "app_name", "中州鹅")
+            resValue("string", "app_name", "中州鹅 DEV")
+            resValue("string", "direct_rime_app_name", "中州鹅 DEV")
         }
     }
 
